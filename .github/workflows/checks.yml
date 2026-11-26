@@ -1,0 +1,99 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+env:
+  NX_NO_CLOUD: true
+  FOUNDRY_URL: ${{ vars.FOUNDRY_URL }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [typecheck, test, build]
+    permissions:
+      actions: read # nrwl/nx-set-shas finds the last successful run on main
+      contents: read
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      # CI has no token helper: each private registry gets an explicit token.
+      - name: Setup @foundry npm registry
+        uses: ./.github/actions/setup-npm-registry
+        with:
+          scope: '@foundry'
+          registry-url: ${{ vars.FOUNDRY_URL }}/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/
+          token: ${{ secrets.FOUNDRY_TOKEN }}
+
+      - name: Setup @palantir npm registry
+        uses: ./.github/actions/setup-npm-registry
+        with:
+          scope: '@palantir'
+          registry-url: ${{ vars.FOUNDRY_URL }}/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/
+          token: ${{ secrets.FOUNDRY_TOKEN }}
+
+      - run: pnpm install --frozen-lockfile
+        env:
+          NX_WRAPPER_SKIP_INSTALL: true
+
+      # No `foundry login` on a runner: the CLI reads the token from
+      # FOUNDRY_CLI_TOKEN_PATH and the host from FOUNDRY_EXTERNAL_HOST.
+      - name: Install Foundry CLI
+        env:
+          FOUNDRY_TOKEN: ${{ secrets.FOUNDRY_TOKEN }}
+        run: |
+          (umask 077; printf '%s' "$FOUNDRY_TOKEN" > "$RUNNER_TEMP/foundry-token")
+          echo "FOUNDRY_CLI_TOKEN_PATH=$RUNNER_TEMP/foundry-token" >> "$GITHUB_ENV"
+          echo "FOUNDRY_EXTERNAL_HOST=$FOUNDRY_URL" >> "$GITHUB_ENV"
+          bash scripts/ci/install-foundry-cli.sh
+          printf '%s\n' "$HOME/.local/bin" "$HOME/.foundry/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .nx/cache
+          key: nx-${{ matrix.target }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            nx-${{ matrix.target }}-${{ github.ref_name }}-
+            nx-${{ matrix.target }}-${{ github.event.repository.default_branch }}-
+
+      # Sets --base for `nx affected` to the last successful run on main.
+      - uses: nrwl/nx-set-shas@afb73a62d26e41464e9254689e1fd6122ee683c1 # v5.0.1
+
+      # Only what changed, cached by Nx.
+      - run: pnpm exec nx affected -t "$TARGET"
+        env:
+          TARGET: ${{ matrix.target }}
+
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: package.json
+      # Prettier only; no install, so no registry tokens needed.
+      - run: npx --yes prettier@3.7.4 --check .

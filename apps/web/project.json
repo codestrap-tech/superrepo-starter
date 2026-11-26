@@ -1,0 +1,57 @@
+{
+  "name": "web",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/web/src",
+  "projectType": "application",
+  "implicitDependencies": ["ontology"],
+  "targets": {
+    "dev": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "dependsOn": ["ontology:build"],
+      "options": {
+        "cwd": "apps/web",
+        "command": "node scripts/dev.cjs",
+        "env": { "NEXT_PUBLIC_USE_LOCAL_ONTOLOGY": "false" }
+      }
+    },
+    "dev:local": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "dependsOn": [
+        "ontology:dev",
+        "superrepo-starter:status-server",
+        "await-ontology"
+      ],
+      "options": {
+        "cwd": "apps/web",
+        "command": "node scripts/dev.cjs",
+        "env": { "NEXT_PUBLIC_USE_LOCAL_ONTOLOGY": "true" }
+      }
+    },
+    "await-ontology": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["ontology:dev"],
+      "options": {
+        "command": "node apps/web/scripts/await-ontology.cjs"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["ontology:build"],
+      "options": {
+        "cwd": "apps/web",
+        "command": "tsc --noEmit"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["ontology:build"],
+      "options": {
+        "cwd": "apps/web",
+        "command": "next build"
+      }
+    }
+  }
+}

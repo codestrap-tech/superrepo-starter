@@ -1,0 +1,51 @@
+packages:
+  - apps/*
+  - ontology
+  - functions/*
+
+#region Supply chain security: https://pnpm.io/supply-chain-security
+
+# Wait 7 days before installing a newly published version.
+minimumReleaseAge: 10080
+
+# Refuse a version whose publishing trust is weaker than the previous one.
+trustPolicy: no-downgrade
+
+# Skip the trust check for packages published more than 2 years ago,
+# which predate provenance and signatures.
+trustPolicyIgnoreAfter: 1051200
+
+# The Foundry registry does not answer the age and trust checks.
+trustPolicyExclude:
+  - '@foundry/*'
+  - '@palantir/*'
+minimumReleaseAgeExclude:
+  - '@foundry/*'
+  - '@palantir/*'
+#endregion
+
+# Dependencies allowed to run install scripts. Any other dependency with an
+# install script fails the install until it is listed here.
+allowBuilds:
+  esbuild: true
+  nx: true
+  protobufjs: true
+  sharp: true
+  '@foundry/functions-typescript-runtime': true
+  '@foundry/functions-typescript-runtime-reseed': true
+
+# Purge an out-of-date node_modules without asking, so CI never waits on a prompt.
+confirmModulesPurge: false
+
+# Keep `pnpm run` from installing on its own. Install explicitly.
+verifyDepsBeforeRun: false
+
+overrides:
+  # One OSDK version everywhere, so the types of the app, ontology, functions
+  # and the generated @ontology/sdk line up.
+  '@osdk/api': '2.57.0'
+  '@osdk/client': '2.57.0'
+  '@osdk/generator-converters.ontologyir': '2.57.0'
+  '@foundry/functions-typescript-runtime-common': '0.51.0'
+
+managePackageManagerVersions: true

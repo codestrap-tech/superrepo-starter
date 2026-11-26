@@ -1,0 +1,74 @@
+name: deploy-ontology
+
+# Merge to main deploys the ontology to Foundry. Setup: docs/deploy.md
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ontology/src/**
+      - ontology/package.json
+      - foundry.yml
+      - env.yml
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Marketplace product version. Empty means the installed version plus one patch.
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: deploy-ontology
+  cancel-in-progress: false
+
+env:
+  NX_NO_CLOUD: true
+  FOUNDRY_URL: ${{ vars.FOUNDRY_URL }}
+
+jobs:
+  deploy:
+    # Manual runs too: only main reaches production.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: foundry
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: package.json
+
+      - name: Install dependencies
+        env:
+          TOKEN: ${{ secrets.FOUNDRY_TOKEN }}
+          NX_WRAPPER_SKIP_INSTALL: true
+        run: |
+          registry="$FOUNDRY_URL/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/"
+          SCOPE=@foundry REGISTRY_URL="$registry" bash .github/scripts/setup-npm-registry.sh
+          SCOPE=@palantir REGISTRY_URL="$registry" bash .github/scripts/setup-npm-registry.sh
+          pnpm install --frozen-lockfile
+
+      # No `foundry login` on a runner: the CLI reads the token from
+      # FOUNDRY_CLI_TOKEN_PATH and the host from FOUNDRY_EXTERNAL_HOST.
+      - name: Install Foundry CLI
+        env:
+          TOKEN: ${{ secrets.FOUNDRY_DEPLOY_TOKEN }}
+        run: |
+          (umask 077; printf '%s' "$TOKEN" > "$RUNNER_TEMP/foundry-token")
+          echo "FOUNDRY_CLI_TOKEN_PATH=$RUNNER_TEMP/foundry-token" >> "$GITHUB_ENV"
+          echo "FOUNDRY_EXTERNAL_HOST=$FOUNDRY_URL" >> "$GITHUB_ENV"
+          FOUNDRY_TOKEN="$TOKEN" bash scripts/ci/install-foundry-cli.sh
+          printf '%s\n' "$HOME/.local/bin" "$HOME/.foundry/bin" >> "$GITHUB_PATH"
+
+      - name: Build and deploy
+        env:
+          FOUNDRY_PRODUCT_VERSION: ${{ inputs.version }}
+        run: bash scripts/ci/deploy-ontology.sh

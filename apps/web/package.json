@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "name": "web",
+  "version": "0.0.0",
+  "dependencies": {
+    "@next/env": "15.5.28",
+    "@ontology/sdk": "link:../../ontology/osdk-output/ontology",
+    "@osdk/client": "2.57.0",
+    "@osdk/oauth": "1.6.0",
+    "@osdk/react": "2.57.0",
+    "next": "15.5.28",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3"
+  }
+}

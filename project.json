@@ -1,0 +1,36 @@
+{
+  "name": "superrepo-starter",
+  "$schema": "node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test \"scripts/**/*.test.js\""
+      }
+    },
+    "status-server": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "foundry --non-interactive start status-server"
+      }
+    },
+    "configure": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["ontology:build"],
+      "options": {
+        "command": "foundry deploy configure",
+        "forwardAllArgs": true
+      }
+    },
+    "bundle": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["ontology:build"],
+      "options": {
+        "command": "foundry bundle --project-version \"${FOUNDRY_PRODUCT_VERSION:-1.0.0}\""
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+node_modules
+dist
+build
+codegen
+index.ts
+# osdk-output is generated. Keep only the .gitkeep so the @ontology/sdk link
+# target exists on the first install, which runs before codegen.
+osdk-output/*
+!osdk-output/ontology
+osdk-output/ontology/*
+!osdk-output/ontology/.gitkeep
+src/generated-imports/**/*.ts
+src/generated-imports/**/*.js
+src/generated-imports/codegen

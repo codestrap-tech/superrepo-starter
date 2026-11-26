@@ -1,0 +1,11 @@
+minCliVersion: '0.237.0'
+components:
+  - type: ONTOLOGY
+    path: ./ontology
+bundle:
+  name: 'superrepo-starter'
+  description: 'Todo ontology from the SuperRepo starter'
+  mavenCoordinate: 'com.example:superrepo-starter'
+  installMode: SINGLETON
+osdkOutput: ontology/osdk-output
+apiNamespace: com.palantir.ontology
