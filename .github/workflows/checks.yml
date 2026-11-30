@@ -14,6 +14,9 @@ env:
 
 jobs:
   checks:
+    # The starter itself keeps the YOUR-STACK placeholder, so it can't run these.
+    # Repos made from it are not templates and get told what to set up.
+    if: ${{ !github.event.repository.is_template }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -28,6 +31,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Check Foundry setup
+        env:
+          FOUNDRY_TOKEN: ${{ secrets.FOUNDRY_TOKEN }}
+        run: bash scripts/ci/check-foundry-setup.sh FOUNDRY_TOKEN
 
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
 
@@ -95,5 +103,7 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version-file: package.json
+          # setup-node caches pnpm by default when package.json names it.
+          package-manager-cache: false
       # Prettier only; no install, so no registry tokens needed.
       - run: npx --yes prettier@3.7.4 --check .

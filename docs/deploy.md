@@ -58,7 +58,7 @@ Open Ontology Manager and search for your `apiNamespace`. The `Task` object type
 
 [`deploy-ontology.yml`](../.github/workflows/deploy-ontology.yml) runs on every push to `main` that touches `ontology/src/`, `ontology/package.json`, `foundry.yml` or `env.yml`. You can also start it by hand under **Actions → deploy-ontology**, optionally with a version.
 
-Setup, once per repository:
+Setup, once per repository. Until it's done, both workflows fail at **Check Foundry setup** with what's missing:
 
 1. Repository variable `FOUNDRY_URL`, for example `https://acme.palantirfoundry.com`, with no trailing slash (**Settings → Secrets and variables → Actions → Variables**).
 2. Repository secret `FOUNDRY_TOKEN`: a Foundry token that can read the SuperRepo npm registry. Both workflows install with it, and `checks.yml` also generates the OSDK with it. GitHub doesn't pass secrets to pull requests from forks or Dependabot, so `checks` fails on those.
