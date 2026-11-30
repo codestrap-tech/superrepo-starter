@@ -16,7 +16,10 @@
       "executor": "nx:run-commands",
       "dependsOn": ["clean-generated-imports"],
       "options": {
-        "commands": ["pnpm run build", "foundry --non-interactive install ontology"],
+        "commands": [
+          "pnpm run build",
+          "foundry --non-interactive install ontology"
+        ],
         "cwd": "{projectRoot}",
         "parallel": false
       }
