@@ -5,7 +5,7 @@
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node --test \"scripts/**/*.test.js\""
+        "command": "node --test \"scripts/**/*.test.js\" \"scripts/**/*.test.mjs\""
       }
     },
     "status-server": {

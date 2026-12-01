@@ -18,7 +18,8 @@
       "options": {
         "commands": [
           "pnpm run build",
-          "foundry --non-interactive install ontology"
+          "foundry --non-interactive install ontology",
+          "node ../scripts/restore-lockfile-foundry-host.mjs"
         ],
         "cwd": "{projectRoot}",
         "parallel": false
