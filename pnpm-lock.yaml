@@ -160,7 +160,7 @@ packages:
     resolution: {integrity: sha512-ELEBe8PsLvvJ6QMr0zLt8ffvOHW/dc1m3CEzNMg7aJUv3bMaoDtw2TXyDAwkYBuroxxuHEwhRTLJSe5sya547g==}
 
   '@foundry/functions-typescript-osdk-discovery@1.35.0':
-    resolution: {integrity: sha512-riLebcUxvTqP2PCBMkrmd3iuziAOZZLWLXy6Ze1Kkwm1WWQTN1j0bxAqayWSMX1fJa8dRRODu+oqkWyC1fOJTw==, tarball: https://YOUR-STACK.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40foundry%2Ffunctions-typescript-osdk-discovery/-/%40foundry%2Ffunctions-typescript-osdk-discovery-1.35.0.tgz}
+    resolution: {integrity: sha512-riLebcUxvTqP2PCBMkrmd3iuziAOZZLWLXy6Ze1Kkwm1WWQTN1j0bxAqayWSMX1fJa8dRRODu+oqkWyC1fOJTw==, tarball: https://codestrap.usw-3.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40foundry%2Ffunctions-typescript-osdk-discovery/-/%40foundry%2Ffunctions-typescript-osdk-discovery-1.35.0.tgz}
     hasBin: true
     peerDependencies:
       '@osdk/api': 2.57.0
@@ -169,15 +169,15 @@ packages:
       typescript: ^6.0.3
 
   '@foundry/functions-typescript-runtime-common@0.51.0':
-    resolution: {integrity: sha512-cl9ntLlSdczZzPiVqgAfR3+g3fPGZpn/ITLdufWp7LtPasoy27ypm5Qc0kSkco800dQm207UnAPudYpPcpsXKQ==, tarball: https://YOUR-STACK.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40foundry%2Ffunctions-typescript-runtime-common/-/%40foundry%2Ffunctions-typescript-runtime-common-0.51.0.tgz}
+    resolution: {integrity: sha512-cl9ntLlSdczZzPiVqgAfR3+g3fPGZpn/ITLdufWp7LtPasoy27ypm5Qc0kSkco800dQm207UnAPudYpPcpsXKQ==, tarball: https://codestrap.usw-3.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40foundry%2Ffunctions-typescript-runtime-common/-/%40foundry%2Ffunctions-typescript-runtime-common-0.51.0.tgz}
     peerDependencies:
       '@opentelemetry/api-logs': ^0.215.0
 
   '@foundry/functions-typescript-runtime-reseed@0.20.0':
-    resolution: {integrity: sha512-jiysy1j9f6+f9+8n1aAKciFILCbKZHdGAgsxAWegZdLps/HTPdR+5PsqmVWutit1Cp3Uu8PrWjt/IBcgOcoRDQ==, tarball: https://YOUR-STACK.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40foundry%2Ffunctions-typescript-runtime-reseed/-/%40foundry%2Ffunctions-typescript-runtime-reseed-0.20.0.tgz}
+    resolution: {integrity: sha512-jiysy1j9f6+f9+8n1aAKciFILCbKZHdGAgsxAWegZdLps/HTPdR+5PsqmVWutit1Cp3Uu8PrWjt/IBcgOcoRDQ==, tarball: https://codestrap.usw-3.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40foundry%2Ffunctions-typescript-runtime-reseed/-/%40foundry%2Ffunctions-typescript-runtime-reseed-0.20.0.tgz}
 
   '@foundry/functions-typescript-runtime@0.299.0':
-    resolution: {integrity: sha512-kbU+TKPeB4DkZ/eX1k+hv7TnG0O6+gR5W80n4MLuWR0RnxPQSLVrtJGmTH9qNiGgLaqyQTpVPkxMWzowHFANFg==, tarball: https://YOUR-STACK.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40foundry%2Ffunctions-typescript-runtime/-/%40foundry%2Ffunctions-typescript-runtime-0.299.0.tgz}
+    resolution: {integrity: sha512-kbU+TKPeB4DkZ/eX1k+hv7TnG0O6+gR5W80n4MLuWR0RnxPQSLVrtJGmTH9qNiGgLaqyQTpVPkxMWzowHFANFg==, tarball: https://codestrap.usw-3.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40foundry%2Ffunctions-typescript-runtime/-/%40foundry%2Ffunctions-typescript-runtime-0.299.0.tgz}
     hasBin: true
     peerDependencies:
       '@foundry/functions-typescript-runtime-common': 0.51.0
@@ -817,16 +817,16 @@ packages:
     resolution: {integrity: sha512-6x1s2d9ifTljWouSe/gDxVZEl6ihuULmd1UAWdyLoVIQ8T0TBrV3DygR0CRme4M0C/xsuRSfrO7GFrxPCJSdXw==}
 
   '@palantir/durable-functions@0.52.0':
-    resolution: {integrity: sha512-mtvnfonLtIONcoH+2kwIh9voZsUKA5rK2Tf4X/PHH5GNY3nI77gSGC/1urgP6XBwp/vsipgMWPmjM9W3H6K7Hg==, tarball: https://YOUR-STACK.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40palantir%2Fdurable-functions/-/%40palantir%2Fdurable-functions-0.52.0.tgz}
+    resolution: {integrity: sha512-mtvnfonLtIONcoH+2kwIh9voZsUKA5rK2Tf4X/PHH5GNY3nI77gSGC/1urgP6XBwp/vsipgMWPmjM9W3H6K7Hg==, tarball: https://codestrap.usw-3.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40palantir%2Fdurable-functions/-/%40palantir%2Fdurable-functions-0.52.0.tgz}
     peerDependencies:
       '@opentelemetry/api': ^1.0.0
       '@osdk/functions': ^1.11.0
 
   '@palantir/external-systems@0.12.0':
-    resolution: {integrity: sha512-tFj1LU+RQ7M4nq0dVCUt7KtMLDedxv1DFqXQ6YWSTjRIDsn/2QAOyR21SJ06apJipUqDovsMrHabuVFq2ZWAWQ==, tarball: https://YOUR-STACK.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40palantir%2Fexternal-systems/-/%40palantir%2Fexternal-systems-0.12.0.tgz}
+    resolution: {integrity: sha512-tFj1LU+RQ7M4nq0dVCUt7KtMLDedxv1DFqXQ6YWSTjRIDsn/2QAOyR21SJ06apJipUqDovsMrHabuVFq2ZWAWQ==, tarball: https://codestrap.usw-3.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40palantir%2Fexternal-systems/-/%40palantir%2Fexternal-systems-0.12.0.tgz}
 
   '@palantir/functions-sources@0.76.0':
-    resolution: {integrity: sha512-SJMnJ8b/HfwomgPHC7dbJrC8UuWzdkTGQDLjEPmZFaoLYOpyLAvV4ofOgCYe0jjJYf+OAotmao9lDE83TSWG8w==, tarball: https://YOUR-STACK.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40palantir%2Ffunctions-sources/-/%40palantir%2Ffunctions-sources-0.76.0.tgz}
+    resolution: {integrity: sha512-SJMnJ8b/HfwomgPHC7dbJrC8UuWzdkTGQDLjEPmZFaoLYOpyLAvV4ofOgCYe0jjJYf+OAotmao9lDE83TSWG8w==, tarball: https://codestrap.usw-3.palantirfoundry.com/artifacts/api/repositories/ri.superrepo-templates-bundle.main.artifacts.repository/contents/release/npm/%40palantir%2Ffunctions-sources/-/%40palantir%2Ffunctions-sources-0.76.0.tgz}
     peerDependencies:
       '@osdk/functions': ^1.18.0
 
