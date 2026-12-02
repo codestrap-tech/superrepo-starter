@@ -80,8 +80,6 @@ The `@foundry/*` and `@palantir/*` packages are not on npmjs.org. Every Foundry 
 
 `node scripts/set-foundry-stack.mjs <url>` replaces the host in both files. Run it once when you create your repo from the starter and commit the result. Teammates on the same stack then just run `pnpm install`.
 
-It runs with plain `node`, not as a pnpm script, because it has to work before the first install. If pnpm is set to verify dependencies before running a script, `pnpm <script>` would run `pnpm install` first, which stops until the stack is set.
-
 ## Make it yours
 
 - **Product name.** Set `bundle.name`, the artifact id in `bundle.mavenCoordinate` and `apiNamespace` in [`foundry.yml`](foundry.yml) before the first deploy.
