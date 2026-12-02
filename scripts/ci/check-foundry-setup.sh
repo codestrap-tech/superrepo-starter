@@ -9,7 +9,7 @@ for name in "$@"; do
   [ -n "${!name:-}" ] || errors+=("Set the secret $name.")
 done
 if grep -qi 'YOUR-STACK\.palantirfoundry\.com' .npmrc; then
-  errors+=("Run 'pnpm set-foundry-stack <url>' and commit .npmrc and pnpm-lock.yaml.")
+  errors+=("Run 'node scripts/set-foundry-stack.mjs <url>' and commit .npmrc and pnpm-lock.yaml.")
 fi
 
 if [ "${#errors[@]}" -gt 0 ]; then
