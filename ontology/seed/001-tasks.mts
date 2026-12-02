@@ -1,23 +1,23 @@
-import { task } from '@ontology/sdk';
+import { wpTask } from '@ontology/sdk';
 import { createSeed } from './$createSeed.mjs';
 
 export default createSeed((seed) => {
-  seed.create(task, {
-    id: 'TASK-101',
-    title: 'Add keyboard shortcuts',
-    status: 'To do',
-    priority: 'High',
+  seed.create(wpTask, {
+    wpId: 'TASK-101',
+    wpTitle: 'Add keyboard shortcuts',
+    wpStatus: 'To do',
+    wpPriority: 'High',
   });
-  seed.create(task, {
-    id: 'TASK-102',
-    title: 'Improve empty states',
-    status: 'In progress',
-    priority: 'Medium',
+  seed.create(wpTask, {
+    wpId: 'TASK-102',
+    wpTitle: 'Improve empty states',
+    wpStatus: 'In progress',
+    wpPriority: 'Medium',
   });
-  seed.create(task, {
-    id: 'TASK-103',
-    title: 'Document the release workflow',
-    status: 'Complete',
-    priority: 'Low',
+  seed.create(wpTask, {
+    wpId: 'TASK-103',
+    wpTitle: 'Document the release workflow',
+    wpStatus: 'Complete',
+    wpPriority: 'Low',
   });
 });

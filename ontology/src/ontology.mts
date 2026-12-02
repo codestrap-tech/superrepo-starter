@@ -5,32 +5,32 @@ import {
 } from '@osdk/maker';
 import type { ActionType, ObjectTypeDefinition } from '@osdk/maker';
 
-export const Task: ObjectTypeDefinition = defineObject({
-  apiName: 'task',
-  displayName: 'Task',
-  pluralDisplayName: 'Tasks',
-  titlePropertyApiName: 'title',
-  primaryKeyPropertyApiName: 'id',
+export const wpTask: ObjectTypeDefinition = defineObject({
+  apiName: 'wpTask',
+  displayName: 'wpTask',
+  pluralDisplayName: 'wpTasks',
+  titlePropertyApiName: 'wpTitle',
+  primaryKeyPropertyApiName: 'wpId',
   properties: {
-    id: { type: 'string', displayName: 'ID' },
-    title: { type: 'string', displayName: 'Title' },
-    status: { type: 'string', displayName: 'Status' },
-    priority: { type: 'string', displayName: 'Priority' },
+    wpId: { type: 'string', displayName: 'ID' },
+    wpTitle: { type: 'string', displayName: 'Title' },
+    wpStatus: { type: 'string', displayName: 'Status' },
+    wpPriority: { type: 'string', displayName: 'Priority' },
   },
   editsEnabled: true,
   includeEmptyBackingDatasource: true,
 });
 
 export const createTaskAction: ActionType = defineCreateObjectAction({
-  objectType: Task,
-  apiName: 'create-task',
+  objectType: wpTask,
+  apiName: 'wp-create-task',
   displayName: 'Create task',
   primaryKeyOption: 'userInput',
 });
 
 export const updateTaskAction: ActionType = defineModifyObjectAction({
-  objectType: Task,
-  apiName: 'update-task',
+  objectType: wpTask,
+  apiName: 'wp-update-task',
   displayName: 'Update task',
   parameterConfiguration: {
     objectToModifyParameter: { displayName: 'Task to update' },

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { createTask, task, updateTask } from '@ontology/sdk';
+import { wpCreateTask, wpTask, wpUpdateTask } from '@ontology/sdk';
 import type { Osdk } from '@osdk/client';
 import { useOsdkAction, useOsdkObjects } from '@osdk/react';
 import css from './Todos.module.css';
@@ -9,9 +9,9 @@ import css from './Todos.module.css';
 const COMPLETE = 'Complete';
 
 export function Todos() {
-  const tasks = useOsdkObjects(task, { pageSize: 50, streamUpdates: true });
-  const create = useOsdkAction(createTask);
-  const update = useOsdkAction(updateTask);
+  const tasks = useOsdkObjects(wpTask, { pageSize: 50, streamUpdates: true });
+  const create = useOsdkAction(wpCreateTask);
+  const update = useOsdkAction(wpUpdateTask);
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string>();
 
@@ -27,17 +27,17 @@ export function Todos() {
   const addTask = () =>
     run(async () => {
       await create.applyAction({
-        id: `TASK-${crypto.randomUUID().slice(0, 8)}`,
-        title: title.trim(),
-        status: 'To do',
-        priority: 'Medium',
+        wpId: `TASK-${crypto.randomUUID().slice(0, 8)}`,
+        wpTitle: title.trim(),
+        wpStatus: 'To do',
+        wpPriority: 'Medium',
       });
       setTitle('');
     });
 
-  const completeTask = (item: Osdk.Instance<task>) =>
+  const completeTask = (item: Osdk.Instance<wpTask>) =>
     run(() =>
-      update.applyAction({ objectToModifyParameter: item, status: COMPLETE }),
+      update.applyAction({ objectToModifyParameter: item, wpStatus: COMPLETE }),
     );
 
   return (
@@ -88,13 +88,13 @@ export function Todos() {
             {tasks.data?.length ? (
               tasks.data.map((item) => (
                 <tr key={item.$primaryKey}>
-                  <td>{item.id}</td>
-                  <td>{item.title}</td>
-                  <td>{item.status ?? '-'}</td>
-                  <td>{item.priority ?? '-'}</td>
+                  <td>{item.wpId}</td>
+                  <td>{item.wpTitle}</td>
+                  <td>{item.wpStatus ?? '-'}</td>
+                  <td>{item.wpPriority ?? '-'}</td>
                   <td>
                     <button
-                      disabled={update.isPending || item.status === COMPLETE}
+                      disabled={update.isPending || item.wpStatus === COMPLETE}
                       onClick={() => void completeTask(item)}
                     >
                       Mark complete
