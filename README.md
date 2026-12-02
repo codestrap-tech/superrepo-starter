@@ -29,7 +29,7 @@ scripts/                  pnpm install auth, stack setup, CI deploy
 
 ```bash
 foundry login
-pnpm set-foundry-stack https://<your-stack>.palantirfoundry.com   # once per repo, then commit
+node scripts/set-foundry-stack.mjs https://<your-stack>.palantirfoundry.com   # once per repo, then commit
 pnpm install   # 1st: sets up the token helper and stops on purpose
 pnpm install   # 2nd: installs everything
 pnpm dev       # local ontology + Next.js on http://localhost:3000
@@ -78,7 +78,9 @@ From then on it is just `pnpm install`. CI skips the hook and passes tokens expl
 
 The `@foundry/*` and `@palantir/*` packages are not on npmjs.org. Every Foundry stack serves them from its own registry, so the URL has your stack's host in it. That host lives in two committed files: `.npmrc`, and `pnpm-lock.yaml`, which records the full download URL of each Foundry package. The starter cannot know your stack, so both files ship with `YOUR-STACK.palantirfoundry.com`, and `pnpm install` stops until it is replaced.
 
-`pnpm set-foundry-stack <url>` replaces the host in both files. Run it once when you create your repo from the starter and commit the result. Teammates on the same stack then just run `pnpm install`.
+`node scripts/set-foundry-stack.mjs <url>` replaces the host in both files. Run it once when you create your repo from the starter and commit the result. Teammates on the same stack then just run `pnpm install`.
+
+It runs with plain `node`, not as a pnpm script, because it has to work before the first install. If pnpm is set to verify dependencies before running a script, `pnpm <script>` would run `pnpm install` first, which stops until the stack is set.
 
 ## Make it yours
 

@@ -142,7 +142,7 @@ function foundryRegistryUrl() {
     fail([
       `${BOLD}Set your Foundry stack first:${RESET}`,
       '',
-      `  ${CYAN}${BOLD}pnpm set-foundry-stack https://<your-stack>.palantirfoundry.com${RESET}`,
+      `  ${CYAN}${BOLD}node scripts/set-foundry-stack.mjs https://<your-stack>.palantirfoundry.com${RESET}`,
       '',
       'Then run pnpm install again.',
     ]);

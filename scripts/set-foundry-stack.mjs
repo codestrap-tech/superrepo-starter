@@ -1,6 +1,6 @@
 // Points the @foundry and @palantir registries at your Foundry stack, in .npmrc
 // and in the tarball URLs pnpm-lock.yaml records for those packages.
-// Usage: pnpm set-foundry-stack https://<your-stack>.palantirfoundry.com
+// Usage: node scripts/set-foundry-stack.mjs https://<your-stack>.palantirfoundry.com
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 let url;
@@ -8,7 +8,7 @@ try {
   url = new URL(process.argv[2]);
 } catch {
   console.error(
-    'Usage: pnpm set-foundry-stack https://<your-stack>.palantirfoundry.com',
+    'Usage: node scripts/set-foundry-stack.mjs https://<your-stack>.palantirfoundry.com',
   );
   process.exit(1);
 }

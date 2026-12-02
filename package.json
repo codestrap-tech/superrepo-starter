@@ -6,7 +6,6 @@
   "license": "MIT",
   "scripts": {
     "pnpm:devPreinstall": "node scripts/ensure-foundry-npmrc.js",
-    "set-foundry-stack": "node scripts/set-foundry-stack.mjs",
     "dev": "nx run web:dev:local",
     "dev:remote": "nx run web:dev",
     "build": "nx run-many -t build",
