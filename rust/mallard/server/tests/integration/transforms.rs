@@ -311,7 +311,7 @@ async fn severity_edit_and_run_use_the_saved_version() {
     let read = |path: &str| {
         query.client.get(path).header(
             "Tailscale-App-Capabilities",
-            r#"{"shpit.dev/cap/mallard":[{"caller":"fixture","scopes":["query"]}]}"#,
+            r#"{"codestrap.me/cap/mallard":[{"caller":"fixture","scopes":["query"]}]}"#,
         )
     };
     for path in [format!("{url}/runs"), format!("{url}/runs/{}", run.id)] {
@@ -528,7 +528,7 @@ async fn graph_omits_hidden_copy_tables_and_empty_targets() {
             .unwrap();
     }
     let api = QueryProcess::start(&lake).await;
-    let grant = json!({"shpit.dev/cap/mallard":[{"caller":"fixture","scopes":["query"],"denySchemas":["private"]}]});
+    let grant = json!({"codestrap.me/cap/mallard":[{"caller":"fixture","scopes":["query"],"denySchemas":["private"]}]});
     let read = || async {
         api.client
             .get(format!("{}/transforms", api.http))

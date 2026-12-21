@@ -39,7 +39,7 @@ impl Api {
     }
 
     fn grant(&self, name: &str, denied: &[&str]) -> Self {
-        let capability = json!({"shpit.dev/cap/mallard":[{
+        let capability = json!({"codestrap.me/cap/mallard":[{
             "caller": name, "scopes": ["query"], "denySchemas": denied,
         }]});
         self.clone()

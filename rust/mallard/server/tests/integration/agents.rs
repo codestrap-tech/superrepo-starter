@@ -16,7 +16,7 @@ async fn catalog(query: &QueryProcess, denied: Option<&[&str]>) -> Value {
     let req = match denied {
         None => req.header("tailscale-user-login", support::LOGIN),
         Some(denied) => {
-            let grant = json!({"shpit.dev/cap/mallard":[{"caller":"catalog","scopes":["query"],"denySchemas":denied}]});
+            let grant = json!({"codestrap.me/cap/mallard":[{"caller":"catalog","scopes":["query"],"denySchemas":denied}]});
             req.header(
                 "tailscale-app-capabilities",
                 grant

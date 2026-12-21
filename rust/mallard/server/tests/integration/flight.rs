@@ -27,7 +27,7 @@ fn grant(channel: Channel, denied: &[&str]) -> FlightSqlServiceClient<Channel> {
     let mut client = FlightSqlServiceClient::new(channel);
     client.set_header(
         "tailscale-app-capabilities",
-        json!({"shpit.dev/cap/mallard":[
+        json!({"codestrap.me/cap/mallard":[
             {"caller":"fixture-agent","scopes":["query"],"denySchemas":denied}
         ]})
         .to_string(),
@@ -86,7 +86,7 @@ async fn catalog_and_tickets_follow_the_current_identity() {
     let mut invalid_grant = Request::new(FlightDescriptor::new_cmd(cmd.as_any().encode_to_vec()));
     invalid_grant.metadata_mut().insert(
         "tailscale-app-capabilities",
-        r#"{"shpit.dev/cap/mallard":[{"caller":"publisher","scopes":["publish"]}]}"#
+        r#"{"codestrap.me/cap/mallard":[{"caller":"publisher","scopes":["publish"]}]}"#
             .parse()
             .unwrap(),
     );

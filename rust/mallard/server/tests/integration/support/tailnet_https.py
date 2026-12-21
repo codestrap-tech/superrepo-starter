@@ -12,7 +12,7 @@ import urllib.parse
 
 root = pathlib.Path(sys.argv[1])
 upstream = urllib.parse.urlsplit(sys.argv[2])
-grant = json.dumps({"shpit.dev/cap/mallard": [{"caller": "agent-fixture", "scopes": ["query"], "denySchemas": ["private"]}]})
+grant = json.dumps({"codestrap.me/cap/mallard": [{"caller": "agent-fixture", "scopes": ["query"], "denySchemas": ["private"]}]})
 batch = threading.Barrier(4, timeout=10)
 lock = threading.Lock()
 active = peak = 0

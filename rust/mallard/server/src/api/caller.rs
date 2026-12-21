@@ -11,7 +11,7 @@ use crate::query::App;
 
 const TAILSCALE_LOGIN: &str = "tailscale-user-login";
 const TAILSCALE_CAPABILITIES: &str = "tailscale-app-capabilities";
-pub const CAPABILITY: &str = "shpit.dev/cap/mallard";
+pub const CAPABILITY: &str = "codestrap.me/cap/mallard";
 
 const INVALID_GRANT: ApiError = ApiError::Unauthenticated(
     "The tailnet grant could not identify this caller. Ask the tailnet admin for one Mallard \
@@ -143,7 +143,7 @@ impl Caller {
             },
             Identity::MallardApi { user: None } => {
                 return Err(ApiError::Forbidden(
-                    "Journeys need an individual owner. Send your operator access token through the Worker.",
+                    "Journeys need an individual owner. Send an Authorization header with Bearer followed by your access token.",
                 ));
             }
         })
@@ -165,8 +165,8 @@ impl Caller {
                     "This identity lacks query access. Ask the tailnet admin for the query scope."
                 }
                 Scope::Run => {
-                    "This identity lacks transform run access. Use a signed-in tailnet account or the Ops \
-                        API to run transforms."
+                    "This identity lacks transform run access. Use a signed-in tailnet account or the Cloudflare \
+                        listener to run transforms."
                 }
                 Scope::Edit => {
                     "Editing transforms requires a tailnet admin. Sign in through Tailscale Serve with an \
@@ -259,7 +259,7 @@ async fn operator(parts: &Parts, tokens: &Arc<AccessTokens>) -> Result<Option<Ve
         Err(TokenError::Invalid(reason)) => {
             tracing::info!(reason, "refused an access token");
             Err(ApiError::Unauthenticated(
-                "The operator access token did not verify. Sign in to Ops again and retry with the new token.",
+                "The access token did not verify. Sign in again and retry with the new token.",
             ))
         }
         Err(TokenError::KeysUnavailable(reason)) => {

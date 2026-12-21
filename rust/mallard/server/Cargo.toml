@@ -21,7 +21,7 @@ blake3 = "1.8.8"
 clap = { version = "4.6.10", features = ["derive", "env"] }
 duckdb.workspace = true
 futures = "0.3.34"
-# Verifies the WorkOS access tokens on the Cloudflare listener (RS256 against each issuer's JWKS),
+# Verifies access tokens on the Cloudflare listener (RS256 against each issuer's JWKS),
 # on the aws-lc-rs that rustls already brings.
 jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_lc_rs"] }
 metrics = "0.24.6"

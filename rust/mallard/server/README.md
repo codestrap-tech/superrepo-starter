@@ -1,6 +1,6 @@
 # Mallard server
 
-Mallard loads files from a local folder or Cloudflare R2 into DuckLake. Postgres holds the catalog, transform definitions and runs. Parquet files live on local disk. Callers query the lake over HTTP, MCP or Arrow Flight SQL. Transforms can also copy tables to Basin and AWS Glue.
+Mallard loads files from a local folder or Cloudflare R2 into DuckLake. Postgres holds the catalog, transform definitions and runs. Parquet files live on local disk. Callers query the lake over HTTP, MCP or Arrow Flight SQL. Transforms can also copy tables to Cloudflare R2 Data Catalog, which Mallard calls Basin, and to AWS Glue.
 
 ## Run and deploy
 
@@ -67,13 +67,13 @@ Both HTTP listeners serve the REST API. Flight SQL and MCP use only the Tailscal
 | How callers connect | Identity and access |
 | --- | --- |
 | Tailscale Serve, HTTPS 443 → `MALLARD_HTTP_ADDR` (default `127.0.0.1:8480`) | Serve sets `Tailscale-User-Login`. A signed-in user can read and run transforms. Logins in `MALLARD_ADMINS` can also edit transforms. |
-| Private Cloudflare tunnel → `MALLARD_CLOUDFLARE_ADDR` (loopback or RFC 1918 IPv4 with a port, off by default) | The bound Mallard API Worker uses this listener. Ops and Ops MCP use it to read and run transforms. It ignores Tailscale identity headers. Editing requires the tailnet listener. |
+| Private Cloudflare tunnel → `MALLARD_CLOUDFLARE_ADDR` (loopback or RFC 1918 IPv4 with a port, off by default) | For a service of your own that reaches Mallard through the tunnel. Its callers can read and run transforms. It ignores Tailscale identity headers. Editing requires the tailnet listener. |
 
-For tagged nodes, enable `--accept-app-caps=shpit.dev/cap/mallard` in Serve. It sends `Tailscale-App-Capabilities` with one grant, for example `{"caller":"agent","scopes":["query"],"denySchemas":["restricted"]}`. The server records this caller as `grant:agent`. A login takes precedence and is recorded as `tailnet:<login>`.
+A tagged node, such as a machine that runs an agent, has no login for Serve to send. To let one query, write it a [grant](https://tailscale.com/docs/features/access-control/grants/grants-app-capabilities) in your tailnet policy under the name `codestrap.me/cap/mallard`, for example `{"caller":"agent","scopes":["query"],"denySchemas":["restricted"]}`. Then enable `--accept-app-caps=codestrap.me/cap/mallard` in Serve, which sends that one grant as `Tailscale-App-Capabilities`. The name is a label and nothing contacts that domain. The server records this caller as `grant:agent`. A login takes precedence and is recorded as `tailnet:<login>`.
 
 For grants with denied schemas, the server blocks direct reads of their data, file paths and the internal DuckLake catalog, and bypasses the shared cache. The catalog omits tables in denied schemas. Keep views exposed to these callers within their permitted schemas.
 
-The Worker forwards a signed-in operator's WorkOS token as `Authorization: Bearer <token>`. Mallard verifies it and records its `sub` on reads, runs and traces. Calls without a token are attributed to `mallard-api` with no user. The private network path and Ops authorization grant access. An invalid token gets 401. Unavailable signing keys can give 503.
+That service can forward a signed-in user's access token as `Authorization: Bearer <token>`. Mallard verifies it against `MALLARD_TOKEN_ISSUERS` and records its `sub` on reads, runs and traces. Calls without a token are attributed to `mallard-api` with no user. The private network path grants access, so the service must authorize its own users. An invalid token gets 401. Unavailable signing keys can give 503.
 
 ## Arrow Flight SQL
 
@@ -150,11 +150,11 @@ The [Mallard client](../client/README.md) exposes this API through the CLI and f
 
 ### Journeys
 
-Start with `POST /journeys` and `{"question":"Which model cost most?","agent":"codex"}`. The question allows 4,096 characters. The optional agent name allows 128. Send the returned `id` as `journeyId` on each `POST /sql`. JSON adds `stepId` and the one-based `step`. Arrow uses `Mallard-Step-Id` and `Mallard-Step`. Parallel reads get distinct numbers when they start.
+Start with `POST /journeys` and `{"question":"Which channel earns the most?","agent":"codex"}`. The question allows 4,096 characters. The optional agent name allows 128. Send the returned `id` as `journeyId` on each `POST /sql`. JSON adds `stepId` and the one-based `step`. Arrow uses `Mallard-Step-Id` and `Mallard-Step`. Parallel reads get distinct numbers when they start.
 
 Use `PUT /journeys/{id}/answer` with `{"answer":"…","stepIds":["…"]}` to close the journey. The answer allows 16,384 characters and can cite successful steps from that journey. List newest first with `GET /journeys?limit=50&offset=0` (maximum 100 per page). `GET /journeys/{id}` includes SQL, parameters and steps in order. Each successful step keeps its returned row count and a `firstRows` preview with the same `columns` and positional `rows` in either format. The preview keeps up to ten whole rows within 16 KiB of row values. Historical previews keep their stored names and values, with `null` for unknown column types.
 
-Logins can view every journey. Grants see their own under the same schema restrictions. Worker calls need an operator token and see journeys for its verified issuer and subject. Only the starter can add steps or answer. Subscribe to `GET /journeys/events` for the same view live. Events are `journey-started`, `step-started`, `step-finished` and `answer-recorded`. On reconnect or a `resync` event, keep the stream open and fetch the list and details again.
+Logins can view every journey. Grants see their own under the same schema restrictions. Calls through the Cloudflare listener need an access token and see journeys for its verified issuer and subject. Only the starter can add steps or answer. Subscribe to `GET /journeys/events` for the same view live. Events are `journey-started`, `step-started`, `step-finished` and `answer-recorded`. On reconnect or a `resync` event, keep the stream open and fetch the list and details again.
 
 ## Transforms
 

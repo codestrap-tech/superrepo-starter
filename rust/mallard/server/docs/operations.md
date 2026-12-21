@@ -44,7 +44,7 @@ Scrape `/metrics` on the host's Tailscale address. Production uses port 9480 for
 
 Production gives query and load up to eight CPUs each. Their container memory limits are 8 GiB and 4 GiB, with DuckDB set to `7GB` and `3GB` respectively. Only the loader spills to disk. New Parquet row groups use an 8 MB target. Existing files keep their row groups until rewritten.
 
-For a Worker token failure, check its RS256 signature, issuer, subject, expiration, `nbf` when present, and any configured audience. Clock leeway is 30 seconds. Signing keys are fresh for ten minutes. If a fetch fails, cached keys can still verify known tokens for up to 24 hours from the last successful fetch.
+For an access token the Cloudflare listener refuses, check its RS256 signature, issuer, subject, expiration, `nbf` when present, and any configured audience. Clock leeway is 30 seconds. Signing keys are fresh for ten minutes. If a fetch fails, cached keys can still verify known tokens for up to 24 hours from the last successful fetch.
 
 ## Upgrading transform sources
 

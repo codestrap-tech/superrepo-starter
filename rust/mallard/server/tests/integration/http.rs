@@ -600,7 +600,7 @@ async fn denied_default_schema_covers_tables_and_views() {
         .unwrap();
     let query = QueryProcess::start(&lake).await;
     let read_denying = |schema: &str, sql: &str| {
-        let grant = json!({"shpit.dev/cap/mallard":[{"caller":"fixture","scopes":["query"],"denySchemas":[schema]}]});
+        let grant = json!({"codestrap.me/cap/mallard":[{"caller":"fixture","scopes":["query"],"denySchemas":[schema]}]});
         query
             .client
             .post(format!("{}/sql", query.http))
@@ -669,7 +669,7 @@ async fn denied_default_schema_covers_tables_and_views() {
 async fn granted_nodes_only_read_and_never_the_schemas_they_are_denied() {
     let fixture = support::ReadFixture::get().await;
     let query = &fixture.query;
-    let grant = r#"{"shpit.dev/cap/mallard": [{"caller": "codex", "scopes": ["query"], "denySchemas": ["information_schema"]}]}"#;
+    let grant = r#"{"codestrap.me/cap/mallard": [{"caller": "codex", "scopes": ["query"], "denySchemas": ["information_schema"]}]}"#;
     let sql = |sql: &str, capabilities: &str| {
         query
             .client
@@ -726,7 +726,7 @@ async fn granted_nodes_only_read_and_never_the_schemas_they_are_denied() {
 
     let broken = sql(
         "SELECT 1",
-        r#"{"shpit.dev/cap/mallard": [{"caller": "codex", "scopes": ["admin"]}]}"#,
+        r#"{"codestrap.me/cap/mallard": [{"caller": "codex", "scopes": ["admin"]}]}"#,
     )
     .await
     .unwrap();
