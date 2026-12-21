@@ -1,0 +1,22 @@
+[package]
+name = "mallard-client"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "mallard"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+mallard-bill = { workspace = true, features = ["rmcp"] }
+mallard-protocol.workspace = true
+mallard-transforms.workspace = true
+mallard-sources.workspace = true
+rmcp = { workspace = true, features = ["transport-io"] }
+serde_json = "1.0.154"
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "sync"] }
+uuid = { version = "1.29.3", features = ["serde"] }

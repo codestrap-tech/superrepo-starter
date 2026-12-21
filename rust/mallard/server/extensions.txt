@@ -1,0 +1,5 @@
+httpfs
+ducklake
+postgres_scanner
+avro
+iceberg

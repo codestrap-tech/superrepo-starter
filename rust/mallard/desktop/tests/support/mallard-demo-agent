@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""A deterministic ACP peer. All lake reads and answers go through the advertised MCP process."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+SESSION = "desktop-test"
+
+
+def write(stream, message):
+    print(json.dumps({"jsonrpc": "2.0", **message}), file=stream, flush=True)
+
+
+def reply(request, **result):
+    write(sys.stdout, {"id": request["id"], "result": result})
+
+
+def update(event, **fields):
+    write(sys.stdout, {"method": "session/update", "params": {
+        "sessionId": SESSION, "update": {"sessionUpdate": event, **fields}
+    }})
+
+
+def say(text):
+    update("agent_message_chunk", content={"type": "text", "text": text})
+
+
+class Tools:
+    def __init__(self, config):
+        env = dict(os.environ)
+        env.update({v["name"]: v["value"] for v in config["env"]})
+        assert config["name"] == "mallard" and config["args"] == ["mcp", "--allow-http"]
+        self.child = subprocess.Popen(
+            [config["command"], *config["args"]], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, text=True, env=env,
+        )
+        self.next_id = 0
+        self.request("initialize", {"protocolVersion": "2025-11-25", "capabilities": {},
+                                    "clientInfo": {"name": "fixture", "version": "1"}})
+        write(self.child.stdin, {"method": "notifications/initialized"})
+        names = {t["name"] for t in self.request("tools/list", {})["tools"]}
+        assert names == {"context", "query", "query_many", "answer"}
+
+    def request(self, method, params):
+        self.next_id += 1
+        write(self.child.stdin, {"id": self.next_id, "method": method, "params": params})
+        for line in self.child.stdout:
+            msg = json.loads(line)
+            if msg.get("id") == self.next_id:
+                return msg["result"]
+        raise RuntimeError("Mallard MCP closed its output")
+
+    def call(self, name, **arguments):
+        result = self.request("tools/call", {"name": name, "arguments": arguments})
+        assert not result.get("isError"), result["content"]
+        return result["structuredContent"]
+
+    def close(self):
+        self.child.stdin.close()
+        self.child.wait(timeout=3)
+
+
+def main():
+    # Installed agents find mallard in their own PATH when it isn't bundled with
+    # the launching executable (Cargo test binaries and examples run unbundled).
+    os.environ["PATH"] = sys.argv[1] + os.pathsep + os.environ["PATH"]
+    mode = sys.argv[2] if len(sys.argv) > 2 else "answer"
+    tools = None
+    prompt = None
+    previous = None
+    try:
+        for line in sys.stdin:
+            req = json.loads(line)
+            method = req.get("method")
+            if method == "initialize":
+                if mode == "garbage":
+                    print("invalid ACP output", flush=True)
+                    continue
+                if mode == "exit":
+                    return 3
+                reply(req, protocolVersion=1, agentCapabilities={},
+                      agentInfo={"name": "mallard-demo-agent", "version": "1"})
+            elif method == "session/new":
+                [server] = req["params"]["mcpServers"]
+                tools = Tools(server)
+                if len(sys.argv) > 3:
+                    Path(sys.argv[3]).write_text(f"{os.getpid()} {tools.child.pid}")
+                reply(req, sessionId=SESSION)
+            elif method == "session/prompt":
+                prompt = req
+                if mode in ("wait", "stubborn"):
+                    say("Waiting for the next read.")
+                elif mode == "long":
+                    for n in range(1, 41):
+                        say(f"Paragraph {n} of the reply walks through one more finding about the calls, "
+                            "with enough words to wrap across a few lines of the panel.\n\n")
+                    say(f"That is all about {req['params']['prompt'][-1]['text']}")
+                    reply(req, stopReason="end_turn")
+                elif mode == "greet" and req["params"]["prompt"][-1]["text"] == "Hi":
+                    say("Hi! What would you like to know about your data?")
+                    reply(req, stopReason="end_turn")
+                else:
+                    if previous:
+                        say(f"Last time: {previous} ")
+                    catalog = tools.call("context")
+                    assert any(t["name"] == "invoices" for t in catalog["tables"])
+                    say("I’ll count the invoices whose `status` is **overdue**.")
+                    sql = "select count(*) as invoices from invoices where status = $1"
+                    update("tool_call", toolCallId="read", title="Count invoices by status",
+                           kind="read", status="in_progress", rawInput={"sql": sql, "params": ["overdue"]})
+                    read = tools.call("query", sql=sql, params=["overdue"])
+                    update("tool_call_update", toolCallId="read", status="completed")
+                    answer = f'{int(read["rows"][0][0]):,} invoices are overdue [1].'
+                    write(sys.stdout, {"id": "permission", "method": "session/request_permission",
+                        "params": {"sessionId": SESSION, "toolCall": {"toolCallId": "save", "title": "Record the cited answer",
+                                       "rawInput": {"answer": answer}},
+                                   "options": [{"optionId": "no", "kind": "reject_once", "name": "Deny"},
+                                               {"optionId": "yes", "kind": "allow_once", "name": "Allow once"}]}})
+            elif req.get("id") == "permission":
+                if req["result"]["outcome"].get("optionId") == "yes":
+                    tools.call("answer", answer=answer, stepIds=[read["stepId"]])
+                    previous = answer
+                    say(answer[:6])
+                    say(answer[6:])
+                else:
+                    say("I left the answer unrecorded.")
+                reply(prompt, stopReason="end_turn")
+            elif method == "session/cancel":
+                if len(sys.argv) > 3:
+                    Path(sys.argv[3] + ".cancel").touch()
+                if mode != "stubborn":
+                    reply(prompt, stopReason="cancelled")
+    finally:
+        if tools is not None:
+            tools.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

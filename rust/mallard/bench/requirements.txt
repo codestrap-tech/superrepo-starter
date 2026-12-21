@@ -1,0 +1,4 @@
+duckdb==2.0.1
+httpx>=0.28,<1
+mcp>=1.29,<2
+simplejson>=3.19,<4

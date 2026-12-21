@@ -1,0 +1,27 @@
+[package]
+name = "mallard-bill"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+async-channel = "2.5"
+futures = "0.3.34"
+mallard-harness.workspace = true
+mallard-protocol.workspace = true
+mallard-sources.workspace = true
+rmcp = { workspace = true, optional = true, features = ["server"] }
+schemars = "1.2.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+serde_path_to_error = "0.1.20"
+tokio = { version = "1.54.1", features = ["sync"] }
+time = "0.3.55"
+uuid = { version = "1.29.3", features = ["serde", "v4"] }
+
+[dev-dependencies]
+duckdb.workspace = true
+mallard-sources = { workspace = true, features = ["duckdb-file"] }
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["macros", "rt"] }

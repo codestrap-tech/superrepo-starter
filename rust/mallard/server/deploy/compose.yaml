@@ -1,0 +1,96 @@
+name: mallard-lake
+
+x-node: &node
+  tailscale:
+    condition: service_healthy
+    restart: true
+
+x-server: &server
+  image: ${COMPOSE_PROJECT_NAME}-server:local
+  network_mode: service:tailscale
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp]
+
+services:
+  tailscale:
+    image: tailscale/tailscale:v1.106.5
+    environment:
+      TS_HOSTNAME: mallard
+      TS_USERSPACE: "true"
+      TS_AUTH_ONCE: "true"
+      TS_AUTHKEY: file:/enroll/key
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/config.json
+      TS_ENABLE_HEALTH_CHECK: "true"
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
+    volumes:
+      - node:/var/lib/tailscale
+      - ./serve:/config:ro
+      - ${MALLARD_CONFIG:-${HOME}/.config/mallard/server}/enroll:/enroll:ro
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, http://127.0.0.1:9002/healthz]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18
+    network_mode: service:tailscale
+    depends_on: *node
+    command: [postgres, -c, listen_addresses=127.0.0.1]
+    env_file: ${MALLARD_CONFIG:-${HOME}/.config/mallard/server}/postgres.env
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, lake]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  load:
+    <<: *server
+    build:
+      context: ../..
+      dockerfile: server/Dockerfile
+    command: [load]
+    depends_on:
+      <<: *node
+      postgres:
+        condition: service_healthy
+    env_file: ${MALLARD_CONFIG:-${HOME}/.config/mallard/server}/load.env
+    environment:
+      MALLARD_METRICS_ADDR: 127.0.0.1:9481
+      MALLARD_DUCKDB_TEMP_DIRECTORY: /spill
+      MALLARD_LOCAL_SAMPLE_BUCKET: sample
+      MALLARD_LOCAL_SAMPLE_PATH: /sample
+    volumes:
+      - lake:/lake:nocopy
+      - spill:/spill
+      - ./sample:/sample:ro
+      - ${MALLARD_CONFIG:-${HOME}/.config/mallard/server}/files:/files:ro
+
+  query:
+    <<: *server
+    command: [query]
+    depends_on:
+      <<: *node
+      load:
+        condition: service_started
+    env_file: ${MALLARD_CONFIG:-${HOME}/.config/mallard/server}/query.env
+    environment:
+      MALLARD_HTTP_ADDR: 127.0.0.1:8480
+      MALLARD_METRICS_ADDR: 127.0.0.1:9480
+    read_only: true
+    volumes:
+      - lake:/lake:ro,nocopy
+
+volumes:
+  node:
+  postgres:
+  lake:
+  spill:

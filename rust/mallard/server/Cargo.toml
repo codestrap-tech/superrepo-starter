@@ -1,0 +1,54 @@
+[package]
+name = "mallard-server"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+mallard-transforms.workspace = true
+mallard-bill = { workspace = true, features = ["rmcp"] }
+rmcp = { workspace = true, features = ["transport-streamable-http-server"] }
+mallard-sql.workspace = true
+mallard-protocol.workspace = true
+anyhow = "1.0.105"
+# The arrow version duckdb uses. chrono-tz formats TIMESTAMPTZ, which DuckDB sends as "UTC".
+arrow-array = { version = "60.2.0", features = ["chrono-tz"] }
+arrow-ipc = "60.2.0"
+arrow-flight = { version = "60.2.0", features = ["flight-sql"] }
+base64 = "0.22.1"
+axum = { version = "0.8.9", features = ["http2"] }
+blake3 = "1.8.8"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+duckdb.workspace = true
+futures = "0.3.34"
+# Verifies the WorkOS access tokens on the Cloudflare listener (RS256 against each issuer's JWKS),
+# on the aws-lc-rs that rustls already brings.
+jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_lc_rs"] }
+metrics = "0.24.6"
+metrics-exporter-prometheus = "0.18.3"
+moka = { version = "0.12.16", features = ["future"] }
+object_store = { version = "0.14.2", features = ["aws"] }
+opentelemetry = "0.33.1"
+opentelemetry-otlp = "0.33.1"
+opentelemetry_sdk = { version = "0.33.1", features = ["rt-tokio"] }
+# Fetches the token issuers' JWKS. The same reqwest and rustls object_store uses.
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+prost = "0.14.6"
+serde = { version = "1.0.229", features = ["derive", "rc"] }
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "postgres", "uuid", "json", "time", "migrate", "macros"] }
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+time = { version = "0.3.55", features = ["serde", "serde-well-known", "macros"] }
+tokio = { version = "1.54.1", features = ["full"] }
+tonic = { version = "0.14.9", default-features = false }
+tracing = "0.1.44"
+tracing-opentelemetry = "0.34.0"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
+uuid = { version = "1.29.3", features = ["v4", "serde"] }
+
+[dev-dependencies]
+rmcp = { workspace = true, features = ["transport-streamable-http-client-reqwest"] }
+libc = "0.2"
+# The tests' own signing key and tokens for the Cloudflare listener.
+aws-lc-rs = "1.19.0"

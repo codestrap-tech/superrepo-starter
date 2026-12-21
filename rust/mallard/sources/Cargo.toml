@@ -1,0 +1,29 @@
+[package]
+name = "mallard-sources"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "The places Mallard reads data from: the lake server (SQL as JSON or Arrow, its catalog, journeys and their event stream), Palantir Foundry through its SQL query and filesystem APIs and, behind the duckdb-file feature, a local DuckDB file opened read-only."
+
+[features]
+duckdb-file = ["dep:duckdb", "dep:mallard-sql", "tokio/rt"]
+
+[dependencies]
+anyhow = "1.0.105"
+arrow-array = "60.2.0"
+arrow-buffer = "60.2.0"
+arrow-ipc = "60.2.0"
+arrow-json = "60.2.0"
+arrow-schema = "60.2.0"
+duckdb = { workspace = true, optional = true }
+mallard-protocol.workspace = true
+mallard-sql = { workspace = true, optional = true }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["time"] }
+uuid = { version = "1.29.3", features = ["serde"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time"] }

@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES MALLARD_CONFIG TS_AUTHKEY
+
+jq -e '
+  .TCP == {"443":{"HTTPS":true}} and
+  .Web == {"${TS_CERT_DOMAIN}:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8480"}}}}
+' serve/config.json >/dev/null
+if [[ ${1:-} == --static ]]; then
+  bash -n up
+  bash -n check
+  if command -v shellcheck >/dev/null; then
+    shellcheck up check
+    echo "ShellCheck passed."
+  else
+    echo "ShellCheck is not installed. Checked Bash syntax only." >&2
+  fi
+  if ! docker compose version >/dev/null 2>&1; then
+    echo "Docker Compose is not installed. Skipping the Compose render." >&2
+    exit 0
+  fi
+fi
+
+docker compose config --no-env-resolution --format json | jq -e '
+  .services as $s |
+  .name == "mallard-lake" and
+  ($s | all(.ports == null)) and
+  ([$s.postgres, $s.load, $s.query] | all(.network_mode == "service:tailscale" and .depends_on.tailscale.condition == "service_healthy")) and
+  ($s.postgres.command == ["postgres","-c","listen_addresses=127.0.0.1"]) and
+  ($s.query.environment.MALLARD_HTTP_ADDR == "127.0.0.1:8480") and
+  ($s.tailscale.environment.TS_USERSPACE == "true")
+' >/dev/null
+echo "Compose and Serve passed."
+if [[ ${1:-} == --static ]]; then
+  exit
+fi
+
+mkdir -p ../../target
+work=$(mktemp -d "$PWD/../../target/deploy-check.XXXXXX")
+export MALLARD_CONFIG="$work/config"
+export MALLARD_ADMINS="owner@example.com"
+export MALLARD_COMPOSE_OVERRIDE="$work/test.yaml"
+export COMPOSE_FILE="$PWD/compose.yaml:$MALLARD_COMPOSE_OVERRIDE"
+
+cat > "$work/test.yaml" <<YAML
+name: mallard-test-$$
+services:
+  tailscale:
+    image: python:3.12-alpine
+    network_mode: none
+    command: [python, /proxy.py]
+    volumes:
+      - "$work/proxy.py:/proxy.py:ro"
+      - "$work/tailscale:/usr/local/bin/tailscale:ro"
+YAML
+cat > "$work/tailscale" <<'SH'
+#!/bin/sh
+case "$1" in
+  serve) echo '{"Web":{"test.example.ts.net:443":{}}}' ;;
+  cert) test "$3" = test.example.ts.net ;;
+  *) exit 1 ;;
+esac
+SH
+chmod +x "$work/tailscale"
+cat > "$work/proxy.py" <<'PY'
+from http.client import HTTPConnection
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+state = Path("/var/lib/tailscale/registered")
+if not state.exists():
+    assert Path("/enroll/key").read_text() == "test-input"
+    state.touch()
+
+class Proxy(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/readyz" or self.path == "/healthz":
+            self.send_response(200)
+            self.end_headers()
+            return
+        upstream = HTTPConnection("127.0.0.1", 8480, timeout=5)
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        upstream.request(self.command, self.path, body, {
+            "Content-Type": "application/json",
+            "Tailscale-User-Login": "reader@example.com",
+        })
+        reply = upstream.getresponse()
+        self.send_response(reply.status)
+        self.end_headers()
+        self.wfile.write(reply.read())
+
+    do_POST = do_GET
+
+HTTPServer(("127.0.0.1", 9002), Proxy).serve_forever()
+PY
+
+compose() { docker compose "$@"; }
+cleanup() {
+  compose down --volumes --rmi local -t 2
+  rm -rf "$work"
+}
+trap cleanup EXIT
+verify() {
+  [[ ! -e $MALLARD_CONFIG/enroll/key ]]
+  if grep -qF test-input "$MALLARD_CONFIG"/*.env; then
+    echo "The enrollment key was saved in an environment file." >&2
+    exit 1
+  fi
+  [[ -z $(find "$MALLARD_CONFIG" -name '*.env' ! -perm 600 -print) ]]
+  grep -Fxq 'https://test.example.ts.net' "$work/output"
+  for svc in tailscale postgres load query; do
+    compose exec -T "$svc" readlink /proc/self/ns/net
+  done > "$work/net"
+  [[ $(sort -u "$work/net" | wc -l) -eq 1 ]]
+  compose exec -T tailscale wget -qO- http://127.0.0.1:8480/healthz | grep ok >/dev/null
+  compose exec -T tailscale wget -qO- http://127.0.0.1:9002/context |
+    jq -e 'any(.tables[]; .schema == "main" and .name == "sightings" and .rowCount == 4)' >/dev/null
+  compose exec -T tailscale wget -qO- --post-data '{"sql":"SELECT sum(birds)::INTEGER FROM main.sightings"}' http://127.0.0.1:9002/sql |
+    jq -e '.rows == [[16]]' >/dev/null
+  echo "PASS /healthz, /context and POST /sql (4 sightings, 16 birds)"
+}
+
+TS_AUTHKEY=test-input ./up </dev/null | tee "$work/output"
+verify
+docker restart -t 1 "$(compose ps -q tailscale)" >/dev/null
+./up </dev/null | tee "$work/output"
+verify
+echo "PASS namespace restart and rerun without a key"

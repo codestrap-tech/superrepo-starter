@@ -1,0 +1,10 @@
+pub mod catalog;
+pub mod check;
+pub mod completion;
+pub(crate) mod file_mode;
+pub mod load;
+pub mod local;
+pub mod results;
+pub mod saved_queries;
+pub(crate) mod sql_display;
+pub mod tab;

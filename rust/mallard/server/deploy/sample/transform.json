@@ -1,0 +1,14 @@
+{
+  "project": "sample",
+  "name": "sightings",
+  "lakeSchema": "main",
+  "source": {
+    "kind": "local", "connection": "sample", "bucket": "sample",
+    "prefixes": ["observations/"],
+    "lookbackDays": 1,
+    "batchFiles": 10
+  },
+  "sql": "CREATE TABLE IF NOT EXISTS sightings (pond VARCHAR, species VARCHAR, birds INTEGER, source_uri VARCHAR); DELETE FROM sightings WHERE source_uri IN (SELECT source_uri FROM batch_files); INSERT INTO sightings SELECT pond, species, birds, filename FROM read_json(getvariable('batch_paths'), filename = true, format = 'newline_delimited', columns = {pond: 'VARCHAR', species: 'VARCHAR', birds: 'INTEGER'})",
+  "checks": [],
+  "schedule": { "mode": "manual" }
+}

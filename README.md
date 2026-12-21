@@ -8,6 +8,7 @@ It is the tooling [Codestrap](https://codestrap.me) uses to ship production apps
 ontology/                 ontology as code + seed data   → @ontology/sdk (generated)
 functions/typescript-functions/   a TypeScript function on the same SDK
 apps/web/                 Next.js todo app, local or deployed ontology
+rust/mallard/             desktop SQL client for Foundry, and a DuckDB lake server
 scripts/                  pnpm install auth, stack setup, CI deploy
 .github/workflows/        checks (Nx affected) and ontology deploy
 ```
@@ -79,6 +80,16 @@ From then on it is just `pnpm install`. CI skips the hook and passes tokens expl
 The `@foundry/*` and `@palantir/*` packages are not on npmjs.org. Every Foundry stack serves them from its own registry, so the URL has your stack's host in it. That host lives in two committed files: `.npmrc`, and `pnpm-lock.yaml`, which records the full download URL of each Foundry package. The starter cannot know your stack, so both files ship with `YOUR-STACK.palantirfoundry.com`, and `pnpm install` stops until it is replaced.
 
 `node scripts/set-foundry-stack.mjs <url>` replaces the host in both files. Run it once when you create your repo from the starter and commit the result. Teammates on the same stack then just run `pnpm install`.
+
+## Query Foundry from the desktop
+
+[`rust/mallard`](rust/mallard/README.md) is Mallard, a desktop SQL client written in Rust. It queries your stack's datasets and ontology with a personal access token, opens local DuckDB files, and has an agent that writes and runs the queries for you through your stack's model proxy or an Anthropic API key. The same folder holds a DuckDB lake server you can host yourself.
+
+```bash
+rust/mallard/desktop/install.sh   # build and install the app; the first build takes several minutes
+```
+
+It needs Rust 1.100 or newer and nothing else from this repo: no `pnpm install`, no Foundry CLI. `pnpm dev`, `pnpm build` and CI leave it alone. Its own checks are `pnpm nx run mallard:check`; the [Mallard README](rust/mallard/README.md#check) lists them.
 
 ## Make it yours
 

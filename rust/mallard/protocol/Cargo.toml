@@ -1,0 +1,12 @@
+[package]
+name = "mallard-protocol"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+schemars.workspace = true
+serde = { version = "1.0.229", features = ["derive", "rc"] }
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+time = { version = "0.3.55", features = ["serde-well-known"] }
+uuid = { version = "1.29.3", features = ["serde"] }

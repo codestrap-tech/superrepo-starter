@@ -1,0 +1,27 @@
+[package]
+name = "mallard-transforms"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+schemars.workspace = true
+tokio = { version = "1.54.1", features = ["rt"] }
+mallard-sql.workspace = true
+mallard-protocol.workspace = true
+anyhow = "1.0.105"
+blake3 = "1.8.8"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+duckdb.workspace = true
+futures = "0.3.34"
+object_store = { version = "0.14.2", features = ["aws"] }
+serde = { version = "1.0.229", features = ["derive", "rc"] }
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+time = { version = "0.3.55", features = ["serde", "serde-well-known", "macros"] }
+uuid = { version = "1.29.3", features = ["v4", "serde"] }
+
+[dev-dependencies]
+libc = "0.2"
+tokio = { version = "1.54.1", features = ["macros", "time"] }

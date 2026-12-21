@@ -1,0 +1,13 @@
+[package]
+name = "mallard-sql"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "What Mallard reads from DuckDB's serialized statements: the read-only policy, table references and parameters"
+
+[dependencies]
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+duckdb.workspace = true

@@ -1,0 +1,84 @@
+{
+  "name": "mallard",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "targets": {
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        "check-comments",
+        "check-deploy",
+        "check-dockerfile",
+        "check-workspace"
+      ]
+    },
+    "check-comments": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "bash {projectRoot}/check-rust-comments.sh"
+      }
+    },
+    "check-deploy": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "{projectRoot}/server/deploy/check --static"
+      }
+    },
+    "check-dockerfile": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "bash {projectRoot}/server/check-dockerfile.sh"
+      }
+    },
+    "check-workspace": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "{projectRoot}",
+        "commands": [
+          "cargo fmt --all --check",
+          "cargo clippy --workspace --all-targets --locked -- -D warnings",
+          "TZ=UTC cargo test --workspace --locked"
+        ],
+        "parallel": false
+      },
+      "configurations": {
+        "server": {
+          "commands": [
+            "cargo fmt -p mallard-transforms -p mallard-server -p mallard-sql -p mallard-client -p mallard-protocol -p mallard-harness -p mallard-bill -p mallard-sources --check",
+            "cargo clippy -p mallard-transforms -p mallard-server -p mallard-sql -p mallard-client -p mallard-protocol -p mallard-harness -p mallard-bill -p mallard-sources --all-targets --locked -- -D warnings",
+            "TZ=UTC cargo test -p mallard-transforms -p mallard-server -p mallard-sql -p mallard-client -p mallard-protocol -p mallard-harness -p mallard-bill -p mallard-sources --locked"
+          ]
+        },
+        "desktop": {
+          "commands": [
+            "cargo fmt -p mallard-desktop -p mallard-sql -p mallard-protocol -p mallard-harness -p mallard-bill -p mallard-sources --check",
+            "cargo clippy -p mallard-desktop -p mallard-sql -p mallard-protocol -p mallard-harness -p mallard-bill -p mallard-sources --all-targets --locked -- -D warnings",
+            "cargo test -p mallard-desktop -p mallard-sql -p mallard-protocol -p mallard-harness -p mallard-bill -p mallard-sources --locked"
+          ]
+        }
+      }
+    },
+    "bundle-macos": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "{projectRoot}/desktop",
+        "commands": ["./install.sh --bundle-only"],
+        "parallel": false
+      }
+    },
+    "release": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "{projectRoot}/desktop",
+        "commands": ["./release.sh"],
+        "parallel": false
+      }
+    }
+  }
+}

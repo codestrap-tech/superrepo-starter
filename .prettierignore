@@ -12,3 +12,5 @@ ontology/codegen
 ontology/index.ts
 ontology/src/generated-imports
 env.yml
+# Rust projects keep their own formatting
+rust

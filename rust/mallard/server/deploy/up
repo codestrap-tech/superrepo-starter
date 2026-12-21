@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+umask 077
+key=${TS_AUTHKEY:-}
+unset TS_AUTHKEY COMPOSE_PROJECT_NAME
+export COMPOSE_FILE="$PWD/compose.yaml${MALLARD_COMPOSE_OVERRIDE:+:$MALLARD_COMPOSE_OVERRIDE}"
+
+fail() { echo "$*" >&2; exit 1; }
+compose() { docker compose "$@"; }
+node() { compose exec -T tailscale "$@"; }
+password() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
+
+command -v docker >/dev/null || fail "Install Docker Engine and its Compose plugin first."
+compose version >/dev/null 2>&1 || fail "Install the Docker Compose plugin, then try again."
+[[ $(compose up --help) == *--wait-timeout* ]] || fail "Update the Docker Compose plugin to a version with --wait-timeout."
+docker info >/dev/null 2>&1 || fail "Start Docker and check that this user can run docker info."
+
+config=${MALLARD_CONFIG:-$HOME/.config/mallard/server}
+mkdir -p "$config/enroll"
+if [[ ! -d $config/files ]]; then
+  mkdir -m 755 "$config/files"
+fi
+if [[ ! -e $config/postgres.env ]]; then
+  admin=${MALLARD_ADMINS:-}
+  if [[ -z $admin ]]; then
+    read -rp "Your Tailscale login (Mallard admin): " admin || fail "Enter your Tailscale login."
+  fi
+  [[ $admin =~ ^[a-zA-Z0-9_.+@-]+$ ]] || fail "Enter a single Tailscale login, such as you@example.com."
+  writer=$(password)
+  reader=$(password)
+  api=$(password)
+  catalog="ducklake:postgres:host=127.0.0.1 dbname=lake"
+  cat > "$config/load.env" <<ENV
+MALLARD_DATABASE_URL=postgres://lake_writer:$writer@127.0.0.1/lake
+MALLARD_CATALOG=$catalog user=lake_writer
+PGPASSWORD=$writer
+ENV
+  cat > "$config/query.env" <<ENV
+MALLARD_DATABASE_URL=postgres://analytics_api:$api@127.0.0.1/lake
+MALLARD_CATALOG=$catalog user=lake_reader
+PGPASSWORD=$reader
+MALLARD_ADMINS=$admin
+ENV
+  cat > "$config/postgres.env" <<ENV
+POSTGRES_PASSWORD=$(password)
+MALLARD_WRITER_PASSWORD=$writer
+MALLARD_READER_PASSWORD=$reader
+MALLARD_API_PASSWORD=$api
+ENV
+fi
+
+if [[ -f $config/enrolled ]]; then
+  key=
+elif [[ -z $key ]]; then
+  read -rsp "Paste a single-use, untagged Tailscale auth key: " key || fail "Run again with a Tailscale auth key."
+  echo
+  [[ -n $key ]] || fail "The key was empty. Create a key in Tailscale and try again."
+fi
+
+echo "Building Mallard. The first build compiles DuckDB and can take several minutes."
+compose build load || fail "The image build failed. Check the Docker output above and free disk space, then retry."
+
+if [[ -n $key ]]; then
+  trap 'rm -f "$config/enroll/key"' EXIT
+  printf '%s' "$key" > "$config/enroll/key"
+  unset key
+fi
+compose down || fail "Could not stop the previous lake. Check Docker and run the command again."
+compose up -d --wait --wait-timeout 100 tailscale ||
+  fail "Tailscale could not connect. Check device approval and internet access. For a new key, remove $config/enrolled and run again."
+rm -f "$config/enroll/key"
+touch "$config/enrolled"
+
+dns_help="Turn on MagicDNS and HTTPS certificates in Tailscale's DNS settings, then run this command again."
+node timeout 90 sh -c 'until wget -qO /dev/null http://127.0.0.1:9002/readyz 2>/dev/null; do sleep 2; done' ||
+  fail "Tailscale Serve is not ready. $dns_help"
+domain=$(node timeout 10 tailscale serve status --json | sed -n 's/.*"\([a-z0-9.-]*\.ts\.net\):443".*/\1/p') ||
+  fail "Could not read Tailscale Serve status. $dns_help"
+[[ -n $domain ]] || fail "Tailscale gave no HTTPS name. $dns_help"
+node timeout 90 tailscale cert --cert-file=- "$domain" >/dev/null ||
+  fail "Tailscale could not get a certificate. $dns_help"
+
+compose run --rm -T --no-deps --user root --cap-add CHOWN --entrypoint chown load mallard /lake ||
+  fail "Could not give the loader write access to the lake volume. Check Docker's volume permissions."
+compose up -d query ||
+  fail "Could not start Mallard. In rust/mallard/server/deploy, check docker compose logs postgres load query."
+
+api() {
+  local path=$1
+  shift
+  node wget -qO- -T 5 --header "Tailscale-User-Login: $admin" --header "Content-Type: application/json" "$@" "http://127.0.0.1:8480$path"
+}
+node timeout 180 sh -c 'until wget -qO /dev/null http://127.0.0.1:8480/healthz 2>/dev/null; do sleep 1; done' ||
+  fail "Mallard did not answer /healthz. In rust/mallard/server/deploy, check docker compose logs load query."
+
+if [[ ! -f $config/sample-loaded ]]; then
+  admin=$(sed -n 's/^MALLARD_ADMINS=\([^,]*\).*/\1/p' "$config/query.env")
+  if ! api /transforms/sample/sightings >/dev/null 2>&1; then
+    api /transforms --post-data "$(cat sample/transform.json)" >/dev/null ||
+      fail "Could not create the sample transform. Check MALLARD_ADMINS in $config/query.env."
+  fi
+  api /transforms/sample/sightings/runs --post-data '' >/dev/null ||
+    fail "Could not queue the sample. In rust/mallard/server/deploy, check docker compose logs query."
+  deadline=$((SECONDS + 60))
+  until api /sql --post-data '{"sql":"SELECT * FROM main.sightings LIMIT 1"}' 2>/dev/null | grep -F '"rows":[[' >/dev/null; do
+    (( SECONDS < deadline )) || fail "The sample has no rows yet. In rust/mallard/server/deploy, check docker compose logs load and run this command again."
+    sleep 1
+  done
+  touch "$config/sample-loaded"
+fi
+
+printf '\nPaste this address into Add a Mallard server\nhttps://%s\n' "$domain"

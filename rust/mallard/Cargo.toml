@@ -1,0 +1,50 @@
+[workspace]
+members = ["server", "desktop", "client", "protocol", "harness", "bill", "sql", "sources", "transforms"]
+resolver = "3"
+
+[workspace.dependencies]
+rmcp = { version = "3.13.0", default-features = false }
+# Both binaries use JSON for SQL checks, Parquet for lake files and exports, and ICU for
+# offline time zones. The desktop appends Arrow.
+duckdb = { version = "1.20001.0", default-features = false, features = ["bundled", "bundled-icu", "json", "parquet", "appender-arrow"] }
+mallard-bill = { path = "bill" }
+mallard-harness = { path = "harness" }
+mallard-protocol = { path = "protocol" }
+mallard-sources = { path = "sources" }
+mallard-transforms = { path = "transforms" }
+schemars = "1.2.3"
+mallard-sql = { path = "sql" }
+
+# Extensions are release builds, so DuckDB must be one too: a debug build defines DEBUG,
+# which changes its internals, and loading ducklake into it trips allocator assertions.
+[profile.dev.package.libduckdb-sys]
+debug = false
+opt-level = 3
+
+# GPUI's own crates are slow unoptimized; gpui-kit's workspace does the same.
+[profile.dev.package.gpui-pre]
+opt-level = 3
+
+[profile.dev.package."sha2:0.11.3"]
+opt-level = 3
+
+[profile.dev.package.hybrid-array]
+opt-level = 3
+
+# The server suite drives real processes and authenticates many short-lived Postgres
+# connections. Optimize the server and its SCRAM client in the test profile.
+[profile.test.package.mallard-server]
+opt-level = 1
+
+[profile.test.package.sqlx-postgres]
+opt-level = 3
+
+[profile.test.package."hmac:0.13.0"]
+opt-level = 3
+
+[profile.test.package.sqlx-core]
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

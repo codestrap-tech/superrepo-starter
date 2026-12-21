@@ -1,0 +1,66 @@
+[package]
+name = "mallard-desktop"
+version = "0.2.15"
+edition = "2024"
+# gpui uses std::mem::DropGuard, stable since 1.100.
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+agent-client-protocol = { version = "5.7.0", features = ["process"] }
+shell-words = "1.1"
+which = "8.0.7"
+# The service's SQL policy, so the editor refuses what the service would, and the readers
+# of serialized statements that replay and parameter counting use.
+mallard-sql.workspace = true
+anyhow = "1.0.105"
+# Where the open tabs and run history are kept.
+dirs = "6.0.0"
+duckdb.workspace = true
+mallard-protocol.workspace = true
+# The lake server's client: SQL as Arrow, the catalog, journeys and their events.
+mallard-sources = { workspace = true, features = ["duckdb-file"] }
+# Bill, Mallard's own agent.
+mallard-bill.workspace = true
+# Foundry's LLM proxy: stack URL, routes, headers and model catalog, for Bill through Foundry.
+foundry-ai = { git = "https://github.com/shpitdev/foundry-ai", tag = "foundry-ai-rs@0.1.0" }
+# The Arrow version duckdb uses; the service sends results as an Arrow IPC stream.
+arrow-json = "60.2.0"
+# chrono-tz formats TIMESTAMPTZ, which DuckDB sends as "UTC".
+arrow-array = { version = "60.2.0", features = ["chrono-tz"] }
+gpui-kit = { version = "0.12.0", features = ["tree-sitter-sql"] }
+# The version gpui-kit's editor uses for completion items.
+lsp-types = { version = "0.97.0", features = ["proposed"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+jsonxf = "1.1.1"
+# Lays out SQL for reading; what runs is never changed.
+sqlformat = "0.5.1"
+async-channel = "2.5"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+chrono = { version = "0.4.45", default-features = false, features = ["alloc", "clock"] }
+time = { version = "0.3.55", features = ["serde-well-known", "macros"] }
+uuid = { version = "1.29.3", features = ["serde", "v4"] }
+tempfile = "3.27.0"
+url = "2.5.9"
+ureq = { version = "3.5.2", features = ["json"] }
+# Installing agents from the ACP registry: zip on macOS, tar.gz on Linux, checked by SHA-256.
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+tar = "0.4.46"
+flate2 = "1.1.11"
+sha2 = "0.10.9"
+semver = "1.0.28"
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+rustix = { version = "1.1", features = ["fs"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSApplication", "NSImage", "NSResponder"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSData", "NSString"] }
+
+[dev-dependencies]
+arrow-ipc = "60.2.0"
+gpui-kit = { version = "0.12.0", features = ["tree-sitter-sql", "test-support"] }

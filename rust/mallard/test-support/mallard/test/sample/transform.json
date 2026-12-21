@@ -1,0 +1,13 @@
+{
+  "lakeSchema": "main",
+  "source": {
+    "kind": "local",
+    "connection": "sample",
+    "bucket": "sample",
+    "prefixes": ["files/"],
+    "lookbackDays": 1,
+    "batchFiles": 2
+  },
+  "schedule": { "mode": "every", "seconds": 600 },
+  "checks": [{ "name": "ids", "severity": "error" }]
+}

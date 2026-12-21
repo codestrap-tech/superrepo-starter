@@ -1,0 +1,37 @@
+{
+  "schema": {
+    "main.tickets": {
+      "id": "BIGINT",
+      "depot_id": "BIGINT",
+      "minutes": "BIGINT",
+      "overdue": "BOOLEAN"
+    },
+    "main.depots": {
+      "id": "BIGINT",
+      "name": "VARCHAR"
+    }
+  },
+  "queries": [
+    {
+      "sql": "SELECT id, minutes FROM main.tickets AT (VERSION => {snapshot}) WHERE id BETWEEN 70000 AND 70009 ORDER BY id"
+    },
+    {
+      "sql": "SELECT d.name, sum(t.minutes) AS minutes FROM main.tickets AS t AT (VERSION => {snapshot}) JOIN main.depots AS d AT (VERSION => {snapshot}) ON t.depot_id = d.id GROUP BY d.name ORDER BY minutes DESC, d.name"
+    },
+    {
+      "sql": "SELECT depot_id, count(*) AS tickets, quantile_cont(minutes, 0.95) AS p95 FROM main.tickets AT (VERSION => {snapshot}) WHERE overdue GROUP BY depot_id ORDER BY depot_id"
+    }
+  ],
+  "questions": [
+    {
+      "question": "How many tickets were overdue? Return one JSON integer.",
+      "reference": "SELECT count(*) AS answer FROM main.tickets AT (VERSION => {snapshot}) WHERE overdue",
+      "expected": 17143
+    },
+    {
+      "question": "Which depot accumulated the most ticket minutes? Break ties by the alphabetically first depot name. Return the name as a JSON string.",
+      "reference": "SELECT d.name AS answer FROM main.tickets AS t AT (VERSION => {snapshot}) JOIN main.depots AS d AT (VERSION => {snapshot}) ON t.depot_id=d.id GROUP BY d.name ORDER BY sum(t.minutes) DESC, d.name LIMIT 1",
+      "expected": "Depot 3"
+    }
+  ]
+}

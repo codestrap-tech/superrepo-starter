@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mallard transform",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CheckFile"
+      }
+    },
+    "lakeSchema": {
+      "type": "string",
+      "pattern": "^[a-z_][a-z0-9_]*$"
+    },
+    "schedule": {
+      "$ref": "#/$defs/Schedule"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "lakeSchema",
+    "schedule",
+    "checks"
+  ],
+  "$defs": {
+    "CheckFile": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "severity"
+      ]
+    },
+    "Schedule": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "after"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "every"
+            },
+            "seconds": {
+              "type": "integer",
+              "maximum": 4294967295,
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "seconds"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "manual"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ]
+        }
+      ]
+    },
+    "Severity": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warn"
+      ]
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{32}$"
+        },
+        "batchFiles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bucket": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connection": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
+        },
+        "lookbackDays": {
+          "type": "integer",
+          "maximum": 4294967295,
+          "minimum": 0
+        },
+        "prefixes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?!/)(?:[^{}]|[{](?:yyyy|mm|dd)[}])*$"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "else": {
+        "not": {
+          "required": [
+            "accountId"
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "r2"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "connection",
+        "bucket",
+        "prefixes",
+        "lookbackDays",
+        "batchFiles"
+      ],
+      "then": {
+        "required": [
+          "accountId"
+        ]
+      }
+    },
+    "SourceKind": {
+      "type": "string",
+      "enum": [
+        "local",
+        "r2"
+      ]
+    }
+  }
+}
