@@ -83,7 +83,7 @@ The `@foundry/*` and `@palantir/*` packages are not on npmjs.org. Every Foundry 
 
 ## Query Foundry from the desktop
 
-[`rust/mallard`](rust/mallard/README.md) is Mallard, a desktop SQL client written in Rust. It queries your stack's datasets and ontology with a personal access token, opens local DuckDB files, and has an agent that writes and runs the queries for you through your stack's model proxy or an Anthropic API key. The same folder holds a DuckDB lake server you can host yourself.
+[`rust/mallard`](rust/mallard/README.md) is Mallard, a desktop SQL client written in Rust. It queries your stack's datasets and ontology with a personal access token, opens local DuckDB files, and has an agent that writes and runs the queries for you through your stack's model proxy or an Anthropic API key. The same folder holds a DuckDB lake server you can host yourself. It is optional: querying Foundry needs only the app, with no server, Docker or Tailscale.
 
 ```bash
 rust/mallard/desktop/install.sh   # build and install the app; the first build takes several minutes
