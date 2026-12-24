@@ -1,0 +1,11 @@
+[package]
+name = "mallard-model-anthropic"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Streaming support for the Anthropic Messages API."
+
+[dependencies]
+mallard-agent-loop.workspace = true
+mallard-model-http.workspace = true
+serde_json = "1.0.154"
