@@ -3,8 +3,8 @@
   "compilerOptions": {
     "module": "Node16",
     "moduleResolution": "Node16",
-    "rootDir": "../src",
+    "rootDir": "..",
     "outDir": "../build"
   },
-  "include": ["../src/app/api/**/*.ts"]
+  "include": ["*.test.ts"]
 }

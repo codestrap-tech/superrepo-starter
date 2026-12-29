@@ -36,7 +36,7 @@ pnpm dev       # local ontology + Next.js on http://localhost:3000
 ### Try the loop
 
 1. **Break the model.** Delete `priority` from `Task` in `ontology/src/ontology.mts`. Seconds later `apps/web/src/server/tasks/delegates/list-tasks.ts` shows `Property 'priority' does not exist`, and so do `pnpm typecheck` and CI.
-2. **Change the data.** Edit a task in `ontology/seed/001-tasks.mts`. The local ontology re-seeds and the page reloads.
+2. **Change the data.** Edit a task in `ontology/seed/001-tasks.mts`. Foundry reloads the seed data and the task list refreshes automatically.
 
 Schema and seed changes reset local data, so keep test data in the seed files.
 

@@ -43,7 +43,8 @@
       ],
       "options": {
         "cwd": "apps/web",
-        "command": "tsc -p tests/tsconfig.json && node --test tests/*.test.cjs"
+        "command": "tsc -p tests/tsconfig.json && node --test build/tests/*.test.js",
+        "env": { "NODE_ENV": "test" }
       }
     },
     "typecheck": {
