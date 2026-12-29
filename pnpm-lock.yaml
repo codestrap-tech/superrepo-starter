@@ -37,9 +37,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@next/env':
-        specifier: 15.5.31
-        version: 15.5.31
       '@ontology/sdk':
         specifier: link:../../ontology/osdk-output/ontology
         version: link:../../ontology/osdk-output/ontology

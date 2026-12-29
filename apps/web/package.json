@@ -3,7 +3,6 @@
   "name": "web",
   "version": "0.0.0",
   "dependencies": {
-    "@next/env": "15.5.31",
     "@ontology/sdk": "link:../../ontology/osdk-output/ontology",
     "@osdk/client": "2.107.0",
     "@osdk/oauth": "1.16.0",

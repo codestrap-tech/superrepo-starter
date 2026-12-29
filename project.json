@@ -2,11 +2,15 @@
   "name": "superrepo-starter",
   "$schema": "node_modules/nx/schemas/project-schema.json",
   "targets": {
-    "status-server": {
+    "preview": {
       "executor": "nx:run-commands",
       "continuous": true,
+      "readyWhen": {
+        "logMatches": "All previews are running",
+        "timeout": 900000
+      },
       "options": {
-        "command": "foundry --non-interactive start status-server"
+        "command": "foundry --non-interactive start"
       }
     },
     "configure": {

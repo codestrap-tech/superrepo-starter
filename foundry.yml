@@ -9,3 +9,7 @@ bundle:
   installMode: SINGLETON
 osdkOutput: ontology/osdk-output
 apiNamespace: com.palantir.ontology
+preview:
+  ontology:
+    mode: SEED_ONLY
+    seedDir: ontology/seed

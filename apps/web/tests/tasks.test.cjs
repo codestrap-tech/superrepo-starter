@@ -1,13 +1,9 @@
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
-const { setDefaultCACertificates } = require('node:tls');
-const { readLocalOntology } = require('../scripts/dev.cjs');
+const { configureLocalOntology } = require('../scripts/local-ontology.cjs');
 
-const { url, caCertPath } = readLocalOntology();
-setDefaultCACertificates([readFileSync(caCertPath, 'utf8')]);
 process.env.NEXT_PUBLIC_USE_LOCAL_ONTOLOGY = 'false';
-process.env.NEXT_PUBLIC_FOUNDRY_STACK_URL = url;
+process.env.NEXT_PUBLIC_FOUNDRY_STACK_URL = configureLocalOntology();
 process.env.NEXT_PUBLIC_ONTOLOGY_RID = 'ri.ontology.main.ontology.0';
 
 const { GET, POST } = require('../build/app/api/tasks/route');
@@ -41,6 +37,10 @@ async function create(title) {
   assert.equal(response.status, 201);
   return (await response.json()).data.id;
 }
+
+test('the local preview serves seeded tasks before the first write', async () => {
+  assert.ok((await list()).length > 0);
+});
 
 test('all task routes require a Foundry token', async () => {
   const responses = await Promise.all([

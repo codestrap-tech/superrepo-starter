@@ -31,7 +31,7 @@ pnpm install
 pnpm dev       # local ontology + Next.js on http://localhost:3000
 ```
 
-`pnpm dev` starts the Foundry status server and the local ontology with seed data, waits until the ontology is up, then starts Next.js against it. Changes stay on your machine.
+`pnpm dev` runs `foundry start` with the seed data in `ontology/seed`. Nx waits for Foundry to report that the preview is ready before starting Next.js. Changes stay on your machine.
 
 ### Try the loop
 

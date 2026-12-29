@@ -1,6 +1,7 @@
 //@ts-check
 const path = require('path');
 const { PHASE_DEVELOPMENT_SERVER } = require('next/constants');
+const { configureLocalOntology } = require('./scripts/local-ontology.cjs');
 const { withSeedReload } = require('./plugins/with-seed-reload');
 
 /** @type {import('next').NextConfig} */
@@ -32,5 +33,6 @@ module.exports = (phase, { defaultConfig }) => {
   // Development must not overwrite a concurrently generated production build.
   config.distDir = '.next-dev';
   if (process.env.NEXT_PUBLIC_USE_LOCAL_ONTOLOGY !== 'true') return config;
+  config.env = { LOCAL_ONTOLOGY_URL: configureLocalOntology() };
   return withSeedReload(config);
 };
