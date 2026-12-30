@@ -32,14 +32,6 @@
         "command": "foundry --non-interactive generate-osdk"
       }
     },
-    "dev": {
-      "executor": "nx:run-commands",
-      "continuous": true,
-      "dependsOn": ["codegen-bootstrap", "superrepo-starter:status-server"],
-      "options": {
-        "command": "foundry --non-interactive start ontology --seed-dir seed"
-      }
-    },
     "typecheck": {
       "executor": "nx:run-commands",
       "cache": false,

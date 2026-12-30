@@ -1,19 +1,18 @@
-const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const { test } = require('node:test');
-const { setDefaultCACertificates } = require('node:tls');
-const { readLocalOntology } = require('../scripts/dev.cjs');
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { configureLocalOntology } from '../local-ontology';
+import { GET, POST } from '../src/app/api/tasks/route';
+import { PATCH } from '../src/app/api/tasks/[id]/route';
+import type { TaskList } from '../src/server/tasks/task-dao';
 
-const { url, caCertPath } = readLocalOntology();
-setDefaultCACertificates([readFileSync(caCertPath, 'utf8')]);
-process.env.NEXT_PUBLIC_USE_LOCAL_ONTOLOGY = 'false';
-process.env.NEXT_PUBLIC_FOUNDRY_STACK_URL = url;
+process.env.NEXT_PUBLIC_FOUNDRY_STACK_URL = configureLocalOntology();
 process.env.NEXT_PUBLIC_ONTOLOGY_RID = 'ri.ontology.main.ontology.0';
 
-const { GET, POST } = require('../build/app/api/tasks/route');
-const { PATCH } = require('../build/app/api/tasks/[id]/route');
-
-function request(method, body, token = 'test-user') {
+function request(
+  method: string,
+  body?: unknown,
+  token: string | null = 'test-user',
+) {
   return new Request('http://localhost/api/tasks/', {
     method,
     headers: token ? { 'x-foundry-access-token': token } : {},
@@ -21,26 +20,30 @@ function request(method, body, token = 'test-user') {
   });
 }
 
-function complete(id, operation = 'complete') {
+function complete(id: string, operation = 'complete') {
   return PATCH(request('PATCH', { operation }), {
     params: Promise.resolve({ id }),
   });
 }
 
-async function list() {
+async function list(): Promise<TaskList> {
   const response = await GET(request('GET'));
   assert.equal(response.status, 200);
-  assert.match(response.headers.get('cache-control'), /no-store/);
+  assert.match(response.headers.get('cache-control') ?? '', /no-store/);
   return (await response.json()).data;
 }
 
-async function create(title) {
+async function create(title: string): Promise<string> {
   const response = await POST(
     request('POST', { title, status: 'Complete', priority: 'High' }),
   );
   assert.equal(response.status, 201);
   return (await response.json()).data.id;
 }
+
+test('the local preview serves seeded tasks before the first write', async () => {
+  assert.ok((await list()).length > 0);
+});
 
 test('all task routes require a Foundry token', async () => {
   const responses = await Promise.all([
@@ -83,14 +86,19 @@ test('creates and completes a task once through the ontology', async () => {
 
 test('concurrent requests use their own Foundry credentials', async (t) => {
   const fetch = globalThis.fetch;
-  t.mock.method(globalThis, 'fetch', async (input, init) => {
-    const req = new Request(input, init);
-    if (req.headers.get('authorization') === 'Bearer reader') return fetch(req);
-    return Response.json(
-      { errorCode: 'PERMISSION_DENIED', errorName: 'Forbidden' },
-      { status: 403 },
-    );
-  });
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async (...args: Parameters<typeof fetch>) => {
+      const req = new Request(...args);
+      if (req.headers.get('authorization') === 'Bearer reader')
+        return fetch(req);
+      return Response.json(
+        { errorCode: 'PERMISSION_DENIED', errorName: 'Forbidden' },
+        { status: 403 },
+      );
+    },
+  );
   const [allowed, denied] = await Promise.all([
     GET(request('GET', undefined, 'reader')),
     GET(request('GET', undefined, 'restricted')),
@@ -101,7 +109,7 @@ test('concurrent requests use their own Foundry credentials', async (t) => {
 });
 
 test('lists new tasks beyond the first ontology page', async () => {
-  const ids = [];
+  const ids: string[] = [];
   for (let i = 0; i < 51; i++) ids.push(await create('Page test ' + i));
   const rows = await list();
   assert.equal(rows.filter((row) => ids.includes(row.id)).length, ids.length);

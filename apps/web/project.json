@@ -11,7 +11,7 @@
       "dependsOn": ["ontology:build"],
       "options": {
         "cwd": "apps/web",
-        "command": "node scripts/dev.cjs",
+        "command": "next dev",
         "env": { "NEXT_PUBLIC_USE_LOCAL_ONTOLOGY": "false" }
       }
     },
@@ -19,35 +19,32 @@
       "executor": "nx:run-commands",
       "continuous": true,
       "dependsOn": [
-        "ontology:dev",
-        "superrepo-starter:status-server",
-        "await-ontology"
+        {
+          "projects": "superrepo-starter",
+          "target": "preview",
+          "waitFor": "ready"
+        }
       ],
       "options": {
         "cwd": "apps/web",
-        "command": "node scripts/dev.cjs",
+        "command": "next dev",
         "env": { "NEXT_PUBLIC_USE_LOCAL_ONTOLOGY": "true" }
-      }
-    },
-    "await-ontology": {
-      "executor": "nx:run-commands",
-      "cache": false,
-      "dependsOn": ["ontology:dev"],
-      "options": {
-        "command": "node apps/web/scripts/await-ontology.cjs"
       }
     },
     "test": {
       "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": [
-        "ontology:dev",
-        "superrepo-starter:status-server",
-        "await-ontology"
+        {
+          "projects": "superrepo-starter",
+          "target": "preview",
+          "waitFor": "ready"
+        }
       ],
       "options": {
         "cwd": "apps/web",
-        "command": "tsc -p tests/tsconfig.json && node --test tests/*.test.cjs"
+        "command": "tsc -p tests/tsconfig.json && node --test build/tests/*.test.js",
+        "env": { "NODE_ENV": "test" }
       }
     },
     "typecheck": {

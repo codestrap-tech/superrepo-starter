@@ -13,7 +13,7 @@ export function TodoApp() {
           ? 'Local ontology: changes stay on this computer.'
           : 'Deployed ontology: changes are written to Foundry.'}
       </p>
-      <Providers>
+      <Providers key={process.env.NEXT_PUBLIC_SEED_VERSION}>
         <Todos />
       </Providers>
     </main>

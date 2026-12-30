@@ -31,12 +31,12 @@ pnpm install
 pnpm dev       # local ontology + Next.js on http://localhost:3000
 ```
 
-`pnpm dev` starts the Foundry status server and the local ontology with seed data, waits until the ontology is up, then starts Next.js against it. Changes stay on your machine.
+`pnpm dev` runs `foundry start` with the seed data in `ontology/seed`. Nx waits for Foundry to report that the preview is ready before starting Next.js. Changes stay on your machine.
 
 ### Try the loop
 
 1. **Break the model.** Delete `priority` from `Task` in `ontology/src/ontology.mts`. Seconds later `apps/web/src/server/tasks/delegates/list-tasks.ts` shows `Property 'priority' does not exist`, and so do `pnpm typecheck` and CI.
-2. **Change the data.** Edit a task in `ontology/seed/001-tasks.mts`. The local ontology re-seeds and the page reloads.
+2. **Change the data.** Edit a task in `ontology/seed/001-tasks.mts`. Foundry reloads the seed data and the task list refreshes automatically.
 
 Schema and seed changes reset local data, so keep test data in the seed files.
 
