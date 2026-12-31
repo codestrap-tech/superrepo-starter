@@ -4,7 +4,10 @@ A minimal [Palantir SuperRepo](https://www.palantir.com/docs/foundry/superrepo/o
 
 It is the tooling [Codestrap](https://codestrap.me) uses to ship production apps on the Palantir ontology, cut down to a todo app. It comes from the talk _Accelerate Delivery with Palantir SuperRepo_.
 
+You can [build Mallard Foundry with Bill](#build-mallard-foundry) without setting up the web app or ontology.
+
 ```text
+rust/mallard/             optional Foundry desktop SQL client with Bill
 ontology/                 ontology as code + seed data   → @ontology/sdk (generated)
 apps/web/                 Next.js todo app, local or deployed ontology
 scripts/ci/               Foundry setup check and ontology deploy
@@ -65,6 +68,23 @@ Stop `pnpm dev` before running `pnpm test`. Both commands start the local ontolo
 - **Product name.** Set `bundle.name`, the artifact id in `bundle.mavenCoordinate` and `apiNamespace` in [`foundry.yml`](foundry.yml) before the first deploy.
 - **More apps or packages.** Add them under `apps/` and give them a `project.json` with `implicitDependencies: ["ontology"]`. They then import `@ontology/sdk` like `apps/web` does.
 
+## Build Mallard Foundry
+
+[Mallard Foundry](rust/mallard/README.md) is a desktop app for browsing Foundry data, running SQL and asking Bill questions. The build requires [rustup](https://rustup.rs/) and [platform dependencies](rust/mallard/README.md#build-the-desktop-app). You can skip pnpm, the Foundry CLI and stack credentials.
+
+To build a release without installing it, run this from the repository root.
+
+```bash
+rust/mallard/clients/desktop/package.sh
+```
+
+The archive in `rust/mallard/target/dist/` matches your OS and CPU architecture.
+
+- **macOS** — Unzip the archive and drag **Mallard Foundry.app** to Applications.
+- **Linux** — Extract the `.tar.gz` and run `./install.sh` inside the extracted folder.
+
+To build and install directly, run `rust/mallard/clients/desktop/install.sh` instead. See how to [connect to Foundry](rust/mallard/README.md#connect-to-foundry), [test against a simulated stack](rust/mallard/README.md#check) or [try Bill without an account](rust/mallard/README.md#try-bill-without-the-desktop).
+
 ## License
 
-[MIT](LICENSE)
+The starter uses the [MIT license](LICENSE). Mallard Foundry uses [Apache 2.0](rust/mallard/LICENSE).
