@@ -60,7 +60,7 @@ Stop `pnpm dev` before running `pnpm test`. Both commands start the local ontolo
 
 ## Deploy
 
-- **Ontology → Foundry.** Do the first deploy from your laptop, then merge to `main` and GitHub Actions deploys. See [docs/deploy.md](docs/deploy.md).
+- **Ontology → Foundry.** [Deploy once from your laptop](docs/deploy.md), then let GitHub Actions deploy changes on `main`. You can [use a Foundry service account](docs/deploy.md#deploy-with-a-service-account) to get a fresh token for each deploy.
 - **App → Next.js server.** Create a public OAuth client in Developer Console and fill in `apps/web/.env.local` from [the example](apps/web/.env.local.example). Register `https://<your-host>/auth/callback/` and set `NEXT_PUBLIC_REDIRECT_URL` to that URL before building. Run `pnpm build` followed by `pnpm --dir apps/web exec next start`, or deploy to a host that runs Next.js routes. Static hosting alone cannot serve the task API.
 
 ## Make it yours

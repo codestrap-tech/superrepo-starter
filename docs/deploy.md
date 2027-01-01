@@ -58,13 +58,74 @@ Open Ontology Manager and search for your `apiNamespace`. The `Task` object type
 
 [`deploy-ontology.yml`](../.github/workflows/deploy-ontology.yml) runs on every push to `main` that touches `ontology/src/`, `ontology/package.json`, `foundry.yml` or `env.yml`. You can also start it by hand under **Actions → deploy-ontology**, optionally with a version.
 
-Setup, once per repository. Until it's done, both workflows fail at **Check Foundry setup** with what's missing:
+In the repository you created from this template, configure GitHub Actions once:
 
 1. Repository variable `FOUNDRY_URL`, for example `https://acme.palantirfoundry.com`, with no trailing slash (**Settings → Secrets and variables → Actions → Variables**).
 2. Repository secret `FOUNDRY_TOKEN`: a Foundry token. `checks.yml` downloads the Foundry CLI and generates the OSDK with it. GitHub doesn't pass secrets to pull requests from forks or Dependabot, so `checks` fails on those.
-3. Environment `foundry` with the secret `FOUNDRY_DEPLOY_TOKEN`: a Foundry token with DevOps publishing permission on the store and project. Add required reviewers to the environment if you want a human to approve each deploy. The job only runs on `main`, also when started by hand.
+3. Under **Settings → Environments**, create the `foundry` environment. By default the job expects a Foundry access token in the environment secret `FOUNDRY_DEPLOY_TOKEN`. To request a fresh token on each run, [use a service account](#deploy-with-a-service-account) instead. Both options need permission to publish to the store and upgrade the installation.
 
-The job ([`scripts/ci/deploy-ontology.sh`](../scripts/ci/deploy-ontology.sh)) installs the Foundry CLI and registers a runner-local signing key. It then builds the bundle with the next patch version and runs `foundry deploy`. Until `env.yml` is committed, it skips with a warning.
+The deploy job runs only on `main`, even when started by hand. [Restrict the environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags) to the `main` branch too, so other branches can't use its secrets. Add required reviewers if you want someone to approve each deploy.
+
+The job installs the Foundry CLI, then [`deploy-ontology.sh`](../scripts/ci/deploy-ontology.sh) registers a runner-local signing key, builds the bundle and runs `foundry deploy`. Until `env.yml` is committed, the script skips deployment with a warning.
+
+### Deploy with a service account
+
+Foundry calls a service account a **service user**. GitHub Actions exchanges a backend application's client ID and secret for a short-lived token that acts as this user. The [free Developer Tier](https://community.palantir.com/t/unhelpful-error-message-in-third-party-application-creator/929/2) does not support this OAuth client credentials grant.
+
+#### Create the service user in Foundry
+
+1. On the stack named by `FOUNDRY_URL`, open **Developer Console → New application**. Name the app for the repository and environment, for example `tasks-production-deploy`. Save it in a project only the deployment team can edit. Don't reuse the web app's public OAuth client.
+2. Choose [**Backend service → Application permissions**](https://www.palantir.com/docs/foundry/developer-console/application-restrictions#create-an-unrestricted-application). On the Resources page, choose **No, I will not use an Ontology SDK**. Create the application and save the client ID and secret securely. Foundry shows the secret only once.
+3. Under **OAuth & restrictions → Credentials & grants**, find **Client credentials grant → Service user**. Copy the service user's name for the access grants below.
+4. Under **OAuth & restrictions → Restrictions & access**, set **Resource and operation restrictions** to **Unrestricted** on this app only. The CLI calls a signing endpoint that [restricted apps can't use](https://www.palantir.com/docs/foundry/developer-console/application-restrictions#no-access-to-underlying-service-endpoints), even with Marketplace read and write enabled. Leave **Marking restrictions** in place.
+
+#### Grant access to the service user
+
+The deploy app can use the service user's permissions. Limit those grants to the targets in `env.yml`. In each resource's sharing settings, look up the service user by name, not by client ID. These are typical [Marketplace permissions](https://www.palantir.com/docs/foundry/foundry-devops/manage-store-permissions) with default roles:
+
+| Target                                   | Access                                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Marketplace store project                | **Owner** on a dedicated store project covers signing and uploading versions.                          |
+| Install folder and existing installation | **Editor** to install in the folder and read and upgrade the installation named by `installation_rid`. |
+| Target ontology                          | **Ontology Editor** to install ontology changes.                                                       |
+| Input datasets                           | **Viewer** on each dataset the product uses as an input.                                               |
+
+If `env.yml` maps marking inputs, check the service user's permission to use each one. Allowing a marking in Developer Console doesn't grant it to the service user.
+
+#### Connect the GitHub Actions job
+
+In **Settings → Environments → foundry**, add the client ID as `FOUNDRY_DEPLOY_CLIENT_ID` and the secret as `FOUNDRY_DEPLOY_CLIENT_SECRET`. These **environment secrets** replace `FOUNDRY_DEPLOY_TOKEN`. Leave the repository secret `FOUNDRY_TOKEN` for `checks.yml` unchanged. Never put the client secret in `env.yml` or the web app.
+
+In your copy of [`deploy-ontology.yml`](../.github/workflows/deploy-ontology.yml), remove **Check Foundry setup** and replace **Install Foundry CLI** with the step below. It combines the setup check and [token request](https://www.palantir.com/docs/foundry/platform-security-third-party/writing-oauth2-clients#client-credentials-grant) so only this step receives the client credentials. Leave **Build and deploy** unchanged.
+
+The example uses `curl` 8.3 or newer and `jq` on the Ubuntu runner. The `--variable` options let `curl` read credentials from the environment without putting their values on the command line.
+
+```yaml
+- name: Install Foundry CLI
+  env:
+    FOUNDRY_DEPLOY_CLIENT_ID: ${{ secrets.FOUNDRY_DEPLOY_CLIENT_ID }}
+    FOUNDRY_DEPLOY_CLIENT_SECRET: ${{ secrets.FOUNDRY_DEPLOY_CLIENT_SECRET }}
+  run: |
+    set -euo pipefail
+    bash scripts/ci/check-foundry-setup.sh FOUNDRY_DEPLOY_CLIENT_ID FOUNDRY_DEPLOY_CLIENT_SECRET
+    token="$(
+      curl -fsS --proto '=https' \
+        --variable %FOUNDRY_DEPLOY_CLIENT_ID --variable %FOUNDRY_DEPLOY_CLIENT_SECRET \
+        --expand-user '{{FOUNDRY_DEPLOY_CLIENT_ID}}:{{FOUNDRY_DEPLOY_CLIENT_SECRET}}' \
+        --data grant_type=client_credentials "$FOUNDRY_URL/multipass/api/oauth2/token" |
+        jq -er '.access_token | strings | select(length > 0)'
+    )"
+    unset FOUNDRY_DEPLOY_CLIENT_ID FOUNDRY_DEPLOY_CLIENT_SECRET
+    printf '::add-mask::%s\n' "${token:?Foundry returned no access token}"
+    token_file="$(mktemp "$RUNNER_TEMP/foundry-token.XXXXXX")"
+    printf '%s' "$token" > "$token_file"
+    echo "FOUNDRY_CLI_TOKEN_PATH=$token_file" >> "$GITHUB_ENV"
+    echo "FOUNDRY_EXTERNAL_HOST=$FOUNDRY_URL" >> "$GITHUB_ENV"
+    FOUNDRY_TOKEN="$token" bash scripts/ci/install-foundry-cli.sh
+    printf '%s\n' "$HOME/.local/bin" "$HOME/.foundry/bin" >> "$GITHUB_PATH"
+```
+
+On the next deploy, check that Marketplace shows the new version on the **existing installation**, not just in the store. If `foundry register` fails with `Marketplace:IssueCertificatePermissionDenied`, check both the app's resource and operation restrictions and the service user's access to the store project.
 
 ## Versions
 
